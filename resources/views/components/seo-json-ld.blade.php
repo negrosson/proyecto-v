@@ -98,6 +98,8 @@
                 ? route('catalog.category', $activeCategory->slug)
                 : route('catalog.index');
 
+            $priceValidUntil = now()->endOfYear()->toDateString();
+
             $schemas[] = [
                 '@context' => 'https://schema.org',
                 '@type' => 'ItemList',
@@ -106,31 +108,73 @@
                     : 'Catálogo de Arriendo de Mobiliario y Vajilla para Eventos',
                 'url' => $listUrl,
                 'numberOfItems' => $productItems->count(),
-                'itemListElement' => $productItems->map(static fn ($product, int $index): array => [
-                    '@type' => 'ListItem',
-                    'position' => $index + 1,
-                    'item' => [
-                        '@type' => 'Product',
-                        'name' => (string) $product->name,
-                        'sku' => (string) ($product->code ?? $product->id),
-                        'image' => (string) $product->display_image_url,
-                        'category' => (string) ($product->category?->name ?? ($activeCategory?->name ?? 'Eventos')),
-                        'brand' => [
-                            '@type' => 'Brand',
-                            'name' => $siteName,
+                'itemListElement' => $productItems->map(static function ($product, int $index) use ($activeCategory, $siteName, $listUrl, $priceValidUntil): array {
+                    $categoryName = (string) ($product->category?->name ?? ($activeCategory?->name ?? 'Eventos'));
+                    $rawDescription = trim(strip_tags((string) ($product->description ?? '')));
+                    $productDescription = $rawDescription !== ''
+                        ? $rawDescription
+                        : "Arriendo de {$product->name} ({$categoryName}) para eventos, matrimonios y banquetes en Santiago y regiones con {$siteName}.";
+
+                    return [
+                        '@type' => 'ListItem',
+                        'position' => $index + 1,
+                        'item' => [
+                            '@type' => 'Product',
+                            'name' => (string) $product->name,
+                            'description' => $productDescription,
+                            'sku' => (string) ($product->code ?? $product->id),
+                            'image' => (string) $product->display_image_url,
+                            'category' => $categoryName,
+                            'brand' => [
+                                '@type' => 'Brand',
+                                'name' => $siteName,
+                            ],
+                            'offers' => [
+                                '@type' => 'Offer',
+                                'url' => $listUrl.'#catalogo',
+                                'priceCurrency' => 'CLP',
+                                'price' => (int) ($product->rental_price ?? 0),
+                                'priceValidUntil' => $priceValidUntil,
+                                'availability' => ((int) ($product->stock ?? 0)) > 0
+                                    ? 'https://schema.org/InStock'
+                                    : 'https://schema.org/OutOfStock',
+                                'itemCondition' => 'https://schema.org/UsedCondition',
+                                'shippingDetails' => [
+                                    '@type' => 'OfferShippingDetails',
+                                    'shippingRate' => [
+                                        '@type' => 'MonetaryAmount',
+                                        'value' => 0,
+                                        'currency' => 'CLP',
+                                    ],
+                                    'shippingDestination' => [
+                                        '@type' => 'DefinedRegion',
+                                        'addressCountry' => 'CL',
+                                    ],
+                                    'deliveryTime' => [
+                                        '@type' => 'ShippingDeliveryTime',
+                                        'handlingTime' => [
+                                            '@type' => 'QuantitativeValue',
+                                            'minValue' => 0,
+                                            'maxValue' => 1,
+                                            'unitCode' => 'DAY',
+                                        ],
+                                        'transitTime' => [
+                                            '@type' => 'QuantitativeValue',
+                                            'minValue' => 0,
+                                            'maxValue' => 1,
+                                            'unitCode' => 'DAY',
+                                        ],
+                                    ],
+                                ],
+                                'hasMerchantReturnPolicy' => [
+                                    '@type' => 'MerchantReturnPolicy',
+                                    'applicableCountry' => 'CL',
+                                    'returnPolicyCategory' => 'https://schema.org/MerchantReturnNotPermitted',
+                                ],
+                            ],
                         ],
-                        'offers' => [
-                            '@type' => 'Offer',
-                            'url' => $listUrl.'#catalogo',
-                            'priceCurrency' => 'CLP',
-                            'price' => (int) ($product->rental_price ?? 0),
-                            'availability' => ((int) ($product->stock ?? 0)) > 0
-                                ? 'https://schema.org/InStock'
-                                : 'https://schema.org/OutOfStock',
-                            'itemCondition' => 'https://schema.org/UsedCondition',
-                        ],
-                    ],
-                ])->all(),
+                    ];
+                })->all(),
             ];
         }
     }

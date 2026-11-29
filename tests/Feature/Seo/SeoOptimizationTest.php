@@ -84,6 +84,9 @@ class SeoOptimizationTest extends TestCase
         $response->assertSee('"@type":"ItemList"', false);
         $response->assertSee('"@type":"Product"', false);
         $response->assertSee('"priceCurrency":"CLP"', false);
+        $response->assertSee('"@type":"OfferShippingDetails"', false);
+        $response->assertSee('"@type":"MerchantReturnPolicy"', false);
+        $response->assertSee('"description":"', false);
         $response->assertSee('Arriendo de Mobiliario para Eventos');
         $response->assertSee('Explora otras categorías en arriendo');
         $response->assertSee('Arriendo de Vajilla');
