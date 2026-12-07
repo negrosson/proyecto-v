@@ -495,20 +495,34 @@
 
     <!-- FOOTER -->
     <footer class="bg-zinc-900 text-white border-t border-zinc-800 py-12">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-8 text-xs text-zinc-400">
-            <div class="dark">
-                <a href="{{ route('catalog.index') }}" class="inline-block group mb-3">
-                    <x-brand-logo variant="footer" :settings="$settings" />
-                </a>
-                <p>&copy; {{ date('Y') }} {{ $settings->site_name ?? 'VYS Productora de Eventos' }}. Todos los derechos reservados.</p>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 text-xs text-zinc-400">
+            <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
+                <div class="dark">
+                    <a href="{{ route('catalog.index') }}" class="inline-block group mb-3">
+                        <x-brand-logo variant="footer" :settings="$settings" />
+                    </a>
+                    <p class="text-[11px] text-zinc-400">
+                        {{ $settings->company_legal_info ?: (($settings->site_name ?? 'VYS · Productora de Eventos').' • RUT: 13.697.300-2 • Central Nino García 3541') }}
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-x-6 gap-y-2.5 font-medium">
+                    <a href="{{ route('catalog.index') }}" class="hover:text-white transition">Inicio</a>
+                    <a href="{{ route('catalog.index') }}#catalogo" class="hover:text-white transition">Catálogo</a>
+                    <a href="{{ route('catalog.montajes') }}" class="hover:text-white transition font-bold text-amber-400">Montajes</a>
+                    <a href="{{ route('catalog.como-cotizar') }}" class="hover:text-white transition">Cómo Cotizar</a>
+                    <a href="{{ route('catalog.index') }}#envios" class="hover:text-white transition">Envíos</a>
+                    <a href="{{ route('catalog.index') }}#contacto" class="hover:text-white transition">Contacto</a>
+                </div>
             </div>
-            <div class="flex flex-wrap items-center gap-x-6 gap-y-2.5 font-medium">
-                <a href="{{ route('catalog.index') }}" class="hover:text-white transition">Inicio</a>
-                <a href="{{ route('catalog.index') }}#catalogo" class="hover:text-white transition">Catálogo</a>
-                <a href="{{ route('catalog.montajes') }}" class="hover:text-white transition font-bold text-amber-400">Montajes</a>
-                <a href="{{ route('catalog.como-cotizar') }}" class="hover:text-white transition">Cómo Cotizar</a>
-                <a href="{{ route('catalog.index') }}#envios" class="hover:text-white transition">Envíos</a>
-                <a href="{{ route('catalog.index') }}#contacto" class="hover:text-white transition">Contacto</a>
+            <div class="pt-5 border-t border-zinc-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px]">
+                <p class="font-mono">&copy; {{ date('Y') }} {{ $settings->site_name ?? 'VYS · Productora de Eventos' }}. Todos los derechos reservados.</p>
+                <nav aria-label="Enlaces legales" class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
+                    <a href="{{ route('legal.terms') }}" class="hover:text-white transition">Términos y Condiciones</a>
+                    <span class="text-zinc-700">&bull;</span>
+                    <a href="{{ route('legal.privacy') }}" class="hover:text-white transition">Política de Privacidad</a>
+                    <span class="text-zinc-700">&bull;</span>
+                    <a href="{{ route('legal.cookies') }}" class="hover:text-white transition">Política de Cookies</a>
+                </nav>
             </div>
         </div>
     </footer>

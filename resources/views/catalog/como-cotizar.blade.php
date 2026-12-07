@@ -563,15 +563,27 @@
                         Contacto Rápido
                     </h5>
                     <p class="text-xs text-zinc-500 dark:text-zinc-400">
-                        {{ $settings->address ?? 'Huechuraba, Región Metropolitana' }}
+                        {{ $settings->company_address ?? 'Central Nino García 3541, Santiago, Región Metropolitana' }}
                     </p>
                     <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1 font-mono">
                         {{ $settings->whatsapp_phone ?? '+56 9 7788 9988' }}
                     </p>
+                    <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                        {{ $settings->company_email ?? 'productoraeventosvys@gmail.com' }}
+                    </p>
                 </div>
             </div>
-            <div class="pt-6 border-t border-zinc-200 dark:border-zinc-800 text-center text-xs text-zinc-400 font-mono">
-                &copy; {{ date('Y') }} {{ $settings->site_name ?? 'Arriendos & Eventos' }}. Todos los derechos reservados.
+            <div class="pt-6 border-t border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-zinc-500 dark:text-zinc-400">
+                <p class="font-mono text-center sm:text-left">
+                    &copy; {{ date('Y') }} {{ $settings->site_name ?? 'VYS · Productora de Eventos' }} &bull; RUT 13.697.300-2. Todos los derechos reservados.
+                </p>
+                <nav aria-label="Enlaces legales" class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 font-medium">
+                    <a href="{{ route('legal.terms') }}" class="hover:text-zinc-900 dark:hover:text-white transition">Términos y Condiciones</a>
+                    <span class="text-zinc-300 dark:text-zinc-700">&bull;</span>
+                    <a href="{{ route('legal.privacy') }}" class="hover:text-zinc-900 dark:hover:text-white transition">Política de Privacidad</a>
+                    <span class="text-zinc-300 dark:text-zinc-700">&bull;</span>
+                    <a href="{{ route('legal.cookies') }}" class="hover:text-zinc-900 dark:hover:text-white transition">Política de Cookies</a>
+                </nav>
             </div>
         </div>
     </footer>

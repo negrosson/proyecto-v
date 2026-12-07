@@ -30,11 +30,11 @@
             ? asset('storage/'.$settings->hero_bg_image)
             : asset('images/montajes/teno-mesa-principal.jpg'),
         'telephone' => $settings?->cleanTelPhone() ?? '+56229876543',
-        'email' => $settings?->company_email ?? 'contacto@arriendomobiliario.cl',
+        'email' => $settings?->company_email ?? 'productoraeventosvys@gmail.com',
         'priceRange' => '$$',
         'address' => [
             '@type' => 'PostalAddress',
-            'streetAddress' => $settings?->company_address ?? 'Santiago, Región Metropolitana',
+            'streetAddress' => $settings?->company_address ?? 'Central Nino García 3541',
             'addressLocality' => 'Santiago',
             'addressRegion' => 'Región Metropolitana',
             'addressCountry' => 'CL',

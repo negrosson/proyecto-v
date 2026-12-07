@@ -2455,6 +2455,12 @@
                                 <span>Enviar Consulta Oficial</span>
                             </template>
                         </button>
+                        <p class="text-[11px] text-zinc-500 dark:text-zinc-400 text-center leading-relaxed">
+                            Al enviar tu consulta aceptas nuestra
+                            <a href="{{ route('legal.privacy') }}" class="underline hover:text-amber-700 dark:hover:text-amber-400">Política de Privacidad</a>
+                            y los
+                            <a href="{{ route('legal.terms') }}" class="underline hover:text-amber-700 dark:hover:text-amber-400">Términos y Condiciones</a>.
+                        </p>
                     </form>
                 </div>
             </div>
@@ -2463,10 +2469,10 @@
             <div class="mt-16">
                 <div class="flex items-center justify-between mb-4">
                     <div>
-                        <span class="text-[10px] font-mono uppercase tracking-widest text-zinc-400 dark:text-zinc-500 block">Ubicación Estratégica</span>
-                        <h3 class="font-serif text-xl sm:text-2xl font-bold text-zinc-900 dark:text-white">Nuestra Bodega y Showroom</h3>
+                        <span class="text-[10px] font-mono uppercase tracking-widest text-zinc-400 dark:text-zinc-500 block">Dirección Única &amp; Despachos</span>
+                        <h3 class="font-serif text-xl sm:text-2xl font-bold text-zinc-900 dark:text-white">Nuestra Ubicación y Cobertura</h3>
                     </div>
-                    <span class="text-xs text-zinc-500 dark:text-zinc-400 font-light hidden sm:inline-block">Huechuraba &bull; Conectividad Costanera Norte y Vespucio</span>
+                    <span class="text-xs text-zinc-500 dark:text-zinc-400 font-light hidden sm:inline-block">{{ $settings->company_address ?? 'Central Nino García 3541' }} &bull; Despacho y Retiro en RM y Regiones</span>
                 </div>
                 <div class="rounded-3xl overflow-hidden shadow-lg border border-zinc-200 dark:border-zinc-800 h-72 sm:h-96 relative bg-zinc-100 dark:bg-zinc-900">
                     <iframe 
@@ -2654,10 +2660,24 @@
                 </div>
             </div>
 
-            <!-- Copyright -->
-            <div class="pt-4 border-t border-zinc-100 dark:border-zinc-800/80 flex flex-col sm:flex-row items-center justify-between text-center sm:text-left text-[11px] text-zinc-400 dark:text-zinc-500 font-mono gap-2">
-                <p>&copy; {{ date('Y') }} {{ $settings->site_name ?? 'Arriendos & Eventos' }}. Todos los derechos reservados.</p>
-                <p>Menaje & Banquetería de Alta Gala &bull; Santiago, Chile</p>
+            <!-- Copyright & Enlaces Legales -->
+            <div class="pt-5 border-t border-zinc-100 dark:border-zinc-800/80 space-y-3">
+                <div class="flex flex-col md:flex-row items-center justify-between gap-3 text-[11px] text-zinc-500 dark:text-zinc-400">
+                    <p class="text-center md:text-left font-medium">
+                        {{ $settings->company_legal_info ?: (($settings->site_name ?? 'VYS · Productora de Eventos').' • RUT: 13.697.300-2 • Central Nino García 3541 • Despacho y Retiro en RM y Regiones.') }}
+                    </p>
+                    <nav aria-label="Enlaces legales" class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 font-medium shrink-0">
+                        <a href="{{ route('legal.terms') }}" class="hover:text-zinc-900 dark:hover:text-white underline-offset-4 hover:underline transition">Términos y Condiciones</a>
+                        <span class="text-zinc-300 dark:text-zinc-700">&bull;</span>
+                        <a href="{{ route('legal.privacy') }}" class="hover:text-zinc-900 dark:hover:text-white underline-offset-4 hover:underline transition">Política de Privacidad</a>
+                        <span class="text-zinc-300 dark:text-zinc-700">&bull;</span>
+                        <a href="{{ route('legal.cookies') }}" class="hover:text-zinc-900 dark:hover:text-white underline-offset-4 hover:underline transition">Política de Cookies</a>
+                    </nav>
+                </div>
+                <div class="flex flex-col sm:flex-row items-center justify-between text-center sm:text-left text-[11px] text-zinc-400 dark:text-zinc-500 font-mono gap-2">
+                    <p>&copy; {{ date('Y') }} {{ $settings->site_name ?? 'VYS · Productora de Eventos' }}. Todos los derechos reservados.</p>
+                    <p>Despacho y Retiro &bull; Región Metropolitana y Regiones, Chile</p>
+                </div>
             </div>
         </div>
     </footer>
@@ -2980,6 +3000,12 @@
                     </template>
                     <span x-text="isSubmitting ? 'Procesando cotización...' : 'Solicitar Disponibilidad por WhatsApp'"></span>
                 </button>
+                <p class="mt-2 text-[10.5px] text-zinc-500 dark:text-zinc-400 text-center leading-snug">
+                    Cotización referencial sujeta a disponibilidad. Al continuar aceptas nuestros
+                    <a href="{{ route('legal.terms') }}" class="underline hover:text-amber-700 dark:hover:text-amber-400">Términos</a>
+                    y
+                    <a href="{{ route('legal.privacy') }}" class="underline hover:text-amber-700 dark:hover:text-amber-400">Privacidad</a>.
+                </p>
             </div>
         </div>
     </div>

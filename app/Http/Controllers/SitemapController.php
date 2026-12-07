@@ -71,6 +71,16 @@ class SitemapController extends Controller
                 ];
             }
 
+            $legalLastMod = $settingsUpdatedAt ? Carbon::parse((string) $settingsUpdatedAt)->toAtomString() : $homeLastMod->toAtomString();
+            foreach (['legal.terms', 'legal.privacy', 'legal.cookies'] as $legalRoute) {
+                $urls[] = [
+                    'loc' => route($legalRoute),
+                    'lastmod' => $legalLastMod,
+                    'changefreq' => 'yearly',
+                    'priority' => '0.4',
+                ];
+            }
+
             $lines = [
                 '<?xml version="1.0" encoding="UTF-8"?>',
                 '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
