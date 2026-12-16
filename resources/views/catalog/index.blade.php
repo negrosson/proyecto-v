@@ -303,6 +303,8 @@
 </head>
 <body class="bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-sans min-h-screen flex flex-col antialiased selection:bg-amber-500 selection:text-white relative overflow-x-clip transition-colors duration-200" 
       x-data="quoteCart()" 
+      x-effect="document.body.classList.toggle('overflow-hidden', cartOpen || detailModal.open)"
+      @keydown.escape.window="detailModal.open = false; cartOpen = false"
       x-cloak>
 
     @php
@@ -427,6 +429,7 @@
                 <!-- Botón Login Panel Admin (en móvil disponible dentro del menú desplegable) -->
                 <a href="{{ route('filament.admin.auth.login') }}" 
                    title="Acceso Administración / Iniciar Sesión"
+                   aria-label="Acceso Administración"
                    :class="(hasHero && !scrolled && !mobileMenuOpen)
                        ? 'bg-white/12 hover:bg-white/20 text-white border-white/20'
                        : 'bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-900 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 hover:text-white border-zinc-200/80 dark:border-zinc-700'"
@@ -552,13 +555,15 @@
                      sanitizedCounter: 0,
                      slideTimer: null,
                      initHero() {
-                         this.slideTimer = setInterval(() => {
-                             this.activeSlide = (this.activeSlide + 1) % this.slides.length;
-                         }, 6000);
+                         if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                             this.slideTimer = setInterval(() => {
+                                 this.activeSlide = (this.activeSlide + 1) % this.slides.length;
+                             }, 6000);
 
-                         setInterval(() => {
-                             this.activeTagIndex = (this.activeTagIndex + 1) % this.eventTags.length;
-                         }, 3200);
+                             setInterval(() => {
+                                 this.activeTagIndex = (this.activeTagIndex + 1) % this.eventTags.length;
+                             }, 3200);
+                         }
 
                          const duration = 1400;
                          const start = performance.now();
@@ -762,7 +767,7 @@
                         <div>
                             <h4 class="font-semibold text-zinc-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors text-xs sm:text-sm">Revisa tu cotización</h4>
                             <p class="text-[11px] sm:text-xs text-zinc-600 dark:text-zinc-400 mt-0.5 leading-relaxed">
-                                Ingresa tu nombre, fecha y comuna en el drawer lateral consolidado.
+                                Ingresa tu nombre, fecha y comuna en tu resumen de cotización.
                             </p>
                         </div>
                     </button>
@@ -783,6 +788,318 @@
             </div>
         </section>
 
+    @endif
+
+    <!-- CONTENIDO PRINCIPAL: CATÁLOGO DE ARRIENDOS Y FILTROS -->
+    <main id="catalogo" class="scroll-mt-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-14 sm:pt-8 sm:pb-16 flex-1 w-full">
+
+        @if($activeCategory && $categorySeo)
+            <!-- Encabezado SEO Dedicado por Categoría (H1 único + Breadcrumb + Propuesta de Valor) -->
+            <div class="mb-6 sm:mb-8 rounded-3xl bg-white dark:bg-zinc-900/90 border border-zinc-200/90 dark:border-zinc-800 p-5 sm:p-8 shadow-sm">
+                <nav aria-label="Ruta de navegación" class="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mb-3">
+                    <a href="{{ route('catalog.index') }}" class="hover:text-amber-700 dark:hover:text-amber-400 transition">Inicio</a>
+                    <span aria-hidden="true">/</span>
+                    <span class="text-zinc-900 dark:text-zinc-200 font-semibold">Arriendo de {{ $activeCategory->name }}</span>
+                </nav>
+
+                <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                    <div class="max-w-3xl">
+                        <span class="text-[10px] font-mono uppercase tracking-[0.22em] text-amber-800 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 px-3 py-1 rounded-full inline-block mb-2.5 font-semibold">
+                            Catálogo Especializado &bull; {{ $products->total() }} artículos disponibles
+                        </span>
+                        <h1 class="font-serif text-2xl sm:text-4xl lg:text-5xl font-light text-zinc-900 dark:text-white tracking-tight leading-tight">
+                            {{ $categorySeo['h1'] }} <span class="italic font-normal text-amber-700 dark:text-amber-400">{{ $categorySeo['h1_accent'] }}</span>
+                        </h1>
+                        <p class="text-xs sm:text-sm md:text-base text-zinc-600 dark:text-zinc-300 mt-3 leading-relaxed font-light">
+                            {{ $categorySeo['lead'] }}
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <a href="{{ route('catalog.index') }}#catalogo"
+                           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 text-xs font-semibold transition">
+                            &larr; Ver todo el catálogo
+                        </a>
+                        <button type="button"
+                                @click="cartOpen = true"
+                                class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-zinc-950 text-xs font-semibold transition shadow-xs">
+                            <span>Mi Cotización</span>
+                            <span class="font-mono font-bold px-1.5 py-0.5 rounded-full bg-white/20 dark:bg-black/15" x-text="countItems()"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <ul class="mt-4 pt-4 border-t border-zinc-100 dark:border-zinc-800/80 flex flex-wrap gap-x-5 gap-y-2 text-xs text-zinc-600 dark:text-zinc-300">
+                    @foreach($categorySeo['highlights'] as $highlight)
+                        <li class="inline-flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+                            <span>{{ $highlight }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        @else
+            <div class="mb-6 sm:mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <span class="text-[10px] font-mono uppercase tracking-[0.25em] text-amber-800 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 px-3.5 py-1 rounded-full inline-block mb-2 font-semibold">
+                        Inventario Oficial
+                    </span>
+                    <h2 class="font-serif text-2xl sm:text-4xl font-light text-zinc-900 dark:text-white tracking-wide">
+                        Catálogo de <span class="italic font-normal text-amber-700 dark:text-amber-500">Arriendos</span>
+                    </h2>
+                    <p class="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 mt-1 font-light">
+                        Elige las piezas exactas de nuestros montajes o filtra por categoría para armar tu cotización.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <span class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 text-xs text-zinc-600 dark:text-zinc-300 shadow-xs">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span><strong class="font-mono text-zinc-900 dark:text-white">{{ $categories->sum('products_count') }}</strong> artículos activos</span>
+                    </span>
+                    <button type="button"
+                            @click="cartOpen = true"
+                            class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-zinc-950 text-xs font-semibold transition shadow-xs">
+                        <span>Mi Cotización</span>
+                        <span class="font-mono font-bold px-1.5 py-0.5 rounded-full bg-white/20 dark:bg-black/15" x-text="countItems()"></span>
+                    </button>
+                </div>
+            </div>
+        @endif
+
+        <!-- Buscador Integrado + Atajos Populares Balanceados -->
+        <div class="mb-7 bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 p-3 sm:p-4 rounded-2xl shadow-sm flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3 relative">
+            <form method="GET" action="{{ route('catalog.index') }}#catalogo" class="flex gap-2 w-full lg:flex-1 lg:max-w-2xl relative min-w-0">
+                @if(request('categoria'))
+                    <input type="hidden" name="categoria" value="{{ request('categoria') }}">
+                @endif
+                <div class="relative flex-1 min-w-0">
+                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-400 dark:text-zinc-500">
+                        <template x-if="!isSearching">
+                            <svg class="w-4 h-4 text-zinc-500 dark:text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                            </svg>
+                        </template>
+                        <template x-if="isSearching">
+                            <svg class="w-4 h-4 text-amber-600 animate-spin" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                            </svg>
+                        </template>
+                    </span>
+                    <input type="text" 
+                           name="buscar" 
+                           x-model="searchQuery" 
+                           @input.debounce.300ms="liveSearch()"
+                           @keydown.escape="clearLiveSearch()"
+                           maxlength="60"
+                           value="{{ request('buscar') }}" 
+                           placeholder="Buscar por nombre o código (ej: 1030, copa, mesa, lino)..." 
+                           class="w-full bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-full pl-10 pr-10 py-2.5 text-xs sm:text-sm text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-600 focus:bg-white dark:focus:bg-zinc-800 transition duration-200" />
+                    
+                    <button type="button" 
+                            x-show="searchQuery && searchQuery.trim().length > 0" 
+                            @click="searchQuery = ''; clearLiveSearch()"
+                            class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition"
+                            title="Limpiar búsqueda">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+                <button type="submit" class="bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-500 dark:hover:bg-amber-600 text-white dark:text-zinc-950 font-semibold px-4 sm:px-6 py-2.5 rounded-full text-xs sm:text-sm transition duration-200 active:scale-95 shadow-sm shrink-0">
+                    Buscar
+                </button>
+
+                <!-- Dropdown Flotante de Resultados en Tiempo Real -->
+                <div x-show="searchResults !== null || searchError" 
+                     x-transition:enter="transition ease-out duration-200"
+                     x-transition:enter-start="opacity-0 translate-y-1"
+                     x-transition:enter-end="opacity-100 translate-y-0"
+                     x-transition:leave="transition ease-in duration-150"
+                     x-transition:leave-start="opacity-100 translate-y-0"
+                     x-transition:leave-end="opacity-0 translate-y-1"
+                     @click.outside="clearLiveSearch()"
+                     class="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-zinc-200 dark:border-zinc-800 z-50 overflow-hidden max-h-96 flex flex-col"
+                     style="display: none;">
+                    
+                    <div class="p-3 bg-zinc-50 dark:bg-zinc-800 border-b border-zinc-100 dark:border-zinc-700 flex justify-between items-center text-xs">
+                        <span class="font-semibold text-zinc-700 dark:text-zinc-300 font-mono" x-text="searchError ? 'Error de búsqueda' : (searchResults ? searchResults.length + ' resultado(s) en vivo' : '')"></span>
+                        <button type="button" @click="clearLiveSearch()" class="text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200 font-medium text-xs">Cerrar &times;</button>
+                    </div>
+
+                    <div class="overflow-y-auto divide-y divide-zinc-100 dark:divide-zinc-800 p-2">
+                        <template x-if="searchError">
+                            <div class="p-5 text-center space-y-2.5">
+                                <p class="text-xs text-rose-600 dark:text-rose-400 font-medium" x-text="searchError"></p>
+                                <button type="button" @click="liveSearch()" class="px-3.5 py-1.5 rounded-full bg-zinc-900 dark:bg-amber-500 text-white dark:text-zinc-950 text-xs font-semibold">
+                                    Reintentar
+                                </button>
+                            </div>
+                        </template>
+
+                        <template x-if="!searchError && searchResults && searchResults.length === 0">
+                            <div class="p-6 text-center text-zinc-500 dark:text-zinc-400 text-xs">
+                                No se encontraron productos coincidentes.
+                            </div>
+                        </template>
+
+                        <template x-for="item in (searchResults || [])" :key="item.id">
+                            <div class="p-2.5 hover:bg-zinc-50 dark:hover:bg-zinc-800 rounded-xl transition flex items-center justify-between gap-3">
+                                <button type="button"
+                                        class="text-left flex items-center gap-3 min-w-0 flex-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded-lg"
+                                        @click="openDetail({
+                                            id: item.id,
+                                            name: item.name,
+                                            code: item.code,
+                                            price: item.rental_price,
+                                            stock: item.stock,
+                                            category: item.category_name,
+                                            description: 'Pieza de alta calidad para ambientación de eventos.',
+                                            is_sale: false,
+                                            image: getLiveImage(item)
+                                        })">
+                                    <img :src="getLiveImage(item)" 
+                                         :alt="item.name" 
+                                         :class="getLiveImage(item).includes('default-') ? 'bg-white object-contain p-1' : 'object-cover bg-zinc-100 dark:bg-zinc-800'"
+                                         class="w-12 h-12 rounded-lg shrink-0 border border-zinc-200 dark:border-zinc-700">
+                                    <div class="min-w-0">
+                                        <p class="font-semibold text-zinc-900 dark:text-white text-xs sm:text-sm truncate" x-text="item.name"></p>
+                                        <p class="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono mt-0.5 truncate">
+                                            <span x-text="'Cód: ' + item.code"></span> &bull; 
+                                            <span x-text="item.category_name"></span> &bull; 
+                                            <span class="font-semibold text-zinc-800 dark:text-zinc-200" x-text="'$' + Number(item.rental_price).toLocaleString('es-CL')"></span>
+                                        </p>
+                                    </div>
+                                </button>
+
+                                <div class="flex items-center gap-2 shrink-0" x-data="{ liveAdded: false }">
+                                    <template x-if="item.stock > 0">
+                                        <button type="button" 
+                                                @click="addItem(item.id, item.name, item.rental_price, item.stock, item.code, $event, getLiveImage(item)); liveAdded = true; setTimeout(() => liveAdded = false, 900)"
+                                                :class="liveAdded ? 'bg-emerald-600 text-white' : 'bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-white'"
+                                                class="px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm active:scale-95 transition">
+                                            <span x-text="liveAdded ? '✓ Agregado' : '+ Agregar'"></span>
+                                        </button>
+                                    </template>
+                                    <template x-if="item.stock <= 0">
+                                        <span class="text-[10px] text-zinc-500 dark:text-zinc-400 font-mono">Sin stock</span>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </form>
+
+            <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2">
+                <!-- Atajos rápidos de búsqueda popular -->
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span class="text-zinc-400 dark:text-zinc-500 font-mono uppercase tracking-wider text-[10px] mr-0.5 hidden sm:inline">Populares:</span>
+                    @foreach(['Copa', 'Plato', 'Silla', 'Mantel'] as $quickTerm)
+                        <button type="button"
+                                @click="searchQuery = '{{ $quickTerm }}'; liveSearch()"
+                                class="px-2.5 py-1 rounded-full bg-zinc-100 hover:bg-amber-50 dark:bg-zinc-800 dark:hover:bg-amber-950/40 text-zinc-700 dark:text-zinc-300 hover:text-amber-800 dark:hover:text-amber-300 border border-zinc-200/80 dark:border-zinc-700 hover:border-amber-300 dark:hover:border-amber-700 transition font-medium">
+                            {{ $quickTerm }}
+                        </button>
+                    @endforeach
+                </div>
+
+                <div x-show="activeCategory || (searchQuery && searchQuery.trim().length > 0)" 
+                     class="flex items-center gap-2" 
+                     style="{{ (!request('buscar') && !request('categoria')) ? 'display: none;' : '' }}">
+                    <button type="button" 
+                            @click.prevent="searchQuery = ''; clearLiveSearch(); filterCategory('', '{{ route('catalog.index') }}#catalogo')" 
+                            class="group inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/40 border border-rose-200 dark:border-rose-800 px-3.5 py-1.5 rounded-full transition-all duration-200 cursor-pointer shadow-sm">
+                        <span>Limpiar</span>
+                        <svg class="w-3.5 h-3.5 group-hover:rotate-90 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Carrusel Horizontal de Categorías con Conteo Activo (Navegación Instantánea con 0ms Latencia) -->
+        <nav class="flex gap-2 overflow-x-auto max-w-full pb-3 sm:pb-4 mb-6 sm:mb-8 no-scrollbar items-center">
+            <a href="{{ route('catalog.index', array_filter(['buscar' => request('buscar')])) }}#catalogo" 
+               @click.prevent="filterCategory('', '{{ route('catalog.index', array_filter(['buscar' => request('buscar')])) }}#catalogo')"
+               :class="activeCategory === '' ? 'bg-zinc-900 dark:bg-amber-500 text-white dark:text-zinc-950 shadow-md ring-2 ring-amber-500/20' : 'bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700 border border-zinc-200/90 dark:border-zinc-700'"
+               class="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-200 cursor-pointer shadow-sm shrink-0">
+                Todos los productos
+            </a>
+            @foreach ($categories as $cat)
+                @php
+                    $categoryUrl = request('buscar')
+                        ? route('catalog.category', ['category' => $cat->slug, 'buscar' => request('buscar')]).'#catalogo'
+                        : route('catalog.category', $cat->slug).'#catalogo';
+                @endphp
+                <a href="{{ $categoryUrl }}" 
+                   @click.prevent="filterCategory('{{ $cat->slug }}', '{{ $categoryUrl }}')"
+                   :class="activeCategory === '{{ $cat->slug }}' ? 'bg-zinc-900 dark:bg-amber-500 text-white dark:text-zinc-950 shadow-md ring-2 ring-amber-500/20' : 'bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700 border border-zinc-200/90 dark:border-zinc-700'"
+                   class="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-200 cursor-pointer shadow-sm shrink-0">
+                    {{ $cat->name }}
+                    <span class="ml-1 opacity-75 font-normal">({{ $cat->products_count }})</span>
+                </a>
+            @endforeach
+        </nav>
+
+        <!-- Contenedor Reactivo de Grilla de Productos -->
+        <div id="products-grid-container" class="relative min-h-[360px]">
+            <!-- Skeleton/Cargador sutil de transición de categorías -->
+            <div x-show="isFiltering" 
+                 x-transition:enter="transition ease-out duration-150"
+                 x-transition:enter-start="opacity-0"
+                 x-transition:enter-end="opacity-100"
+                 x-transition:leave="transition ease-in duration-150"
+                 x-transition:leave-start="opacity-100"
+                 x-transition:leave-end="opacity-0"
+                 class="absolute inset-0 bg-white/70 dark:bg-zinc-950/70 backdrop-blur-[2px] z-20 flex items-center justify-center rounded-3xl"
+                 style="display: none;">
+                <div class="flex items-center gap-3 bg-zinc-900 dark:bg-zinc-800 text-white px-5 py-2.5 rounded-full shadow-2xl border border-zinc-700">
+                    <svg class="animate-spin h-4 w-4 text-amber-500" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span class="text-xs font-semibold tracking-wide">Cargando categoría...</span>
+                </div>
+            </div>
+
+            <div id="products-grid-inner">
+                @include('catalog.partials.product_grid', ['products' => $products, 'getProductImage' => $getProductImage])
+            </div>
+        </div>
+
+        @if($activeCategory && $categorySeo)
+            <!-- Bloque Editorial SEO y Enlazado Interno entre Categorías -->
+            <section class="mt-12 rounded-3xl bg-white dark:bg-zinc-900/80 border border-zinc-200/90 dark:border-zinc-800 p-6 sm:p-8 shadow-xs">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <div class="lg:col-span-7">
+                        <h2 class="font-serif text-xl sm:text-2xl font-medium text-zinc-900 dark:text-white">
+                            {{ $categorySeo['seo_heading'] }}
+                        </h2>
+                        <p class="mt-2.5 text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed font-light">
+                            {{ $categorySeo['seo_paragraph'] }}
+                        </p>
+                    </div>
+                    <div class="lg:col-span-5 lg:border-l lg:border-zinc-100 lg:dark:border-zinc-800 lg:pl-6">
+                        <h3 class="text-[11px] font-mono uppercase tracking-[0.18em] text-zinc-500 dark:text-zinc-400 font-semibold mb-3">
+                            Explora otras categorías en arriendo
+                        </h3>
+                        <div class="flex flex-wrap gap-2">
+                            @foreach($categories as $otherCat)
+                                @if($otherCat->id !== $activeCategory->id)
+                                    <a href="{{ route('catalog.category', $otherCat->slug) }}"
+                                       class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-50 hover:bg-amber-50 dark:bg-zinc-800 dark:hover:bg-amber-950/40 border border-zinc-200 dark:border-zinc-700 hover:border-amber-300 dark:hover:border-amber-700 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:text-amber-800 dark:hover:text-amber-300 transition">
+                                        <span>Arriendo de {{ $otherCat->name }}</span>
+                                        <span class="text-[10px] font-mono opacity-70">({{ $otherCat->products_count }})</span>
+                                    </a>
+                                @endif
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+            </section>
+        @endif
+    </main>
+
+    @if($hasHeroBanner)
         <!-- SECCIÓN: CARRUSEL INTERACTIVO DE INICIO (Compacto & Elegante) -->
         <section id="destacados" 
                  class="py-12 sm:py-16 border-b border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/30 overflow-hidden"
@@ -806,8 +1123,10 @@
                          this.currentIndex = (this.currentIndex <= 0) ? this.maxIndex : this.currentIndex - 1;
                      },
                      autoplayTimer: null,
+                     paused: false,
                      startAutoplay() {
                          this.stopAutoplay();
+                         if (this.paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
                          this.autoplayTimer = setInterval(() => { this.next(); }, 4500);
                      },
                      stopAutoplay() {
@@ -894,17 +1213,18 @@
                                                 Cód: {{ $item->code }}
                                             </span>
 
-                                            @if($item->is_featured)
-                                                <span class="absolute top-2.5 right-2.5 bg-amber-400 text-zinc-950 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded shadow-sm">
-                                                    ★ Destacado
-                                                </span>
-                                            @elseif($item->stock > 0)
+                                            @if($item->stock > 0)
                                                 <span class="absolute top-2.5 right-2.5 backdrop-blur-md bg-white/85 dark:bg-zinc-900/85 text-emerald-700 dark:text-emerald-400 text-[10px] font-semibold px-2 py-0.5 rounded shadow-sm border border-white/50 dark:border-zinc-700">
                                                     {{ $item->stock }} un.
                                                 </span>
                                             @else
                                                 <span class="absolute top-2.5 right-2.5 bg-zinc-700 text-white text-[10px] font-medium px-2 py-0.5 rounded shadow-sm">
                                                     Agotado
+                                                </span>
+                                            @endif
+                                            @if($item->is_featured)
+                                                <span class="absolute bottom-2.5 left-2.5 bg-amber-400 text-zinc-950 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded shadow-sm">
+                                                    Destacado
                                                 </span>
                                             @endif
                                         </div>
@@ -1099,168 +1419,24 @@
                             </div>
                         </div>
 
-                        @php
-                            $hotspotPool = $carouselProducts->values();
-                            $hotspotCoords = [
-                                ['x' => 26, 'y' => 64, 'tag' => 'Sillas & Asientos de Gala'],
-                                ['x' => 48, 'y' => 52, 'tag' => 'Mesa & Mantelería Imperial'],
-                                ['x' => 38, 'y' => 38, 'tag' => 'Cristalería Fina de Brindis'],
-                                ['x' => 68, 'y' => 46, 'tag' => 'Vajilla & Servicio de Mesa'],
-                            ];
-                            $montajeHotspots = [];
-                            foreach ($hotspotCoords as $idx => $coord) {
-                                $hpProd = $hotspotPool->get($idx);
-                                if ($hpProd) {
-                                    $montajeHotspots[] = [
-                                        'x' => $coord['x'],
-                                        'y' => $coord['y'],
-                                        'tag' => $coord['tag'],
-                                        'id' => $hpProd->id,
-                                        'name' => $hpProd->name,
-                                        'code' => $hpProd->code,
-                                        'price' => (int) $hpProd->rental_price,
-                                        'stock' => (int) $hpProd->stock,
-                                        'category' => $hpProd->category->name ?? 'Colección Gala',
-                                        'description' => $hpProd->description ?? 'Pieza de alta gama utilizada en nuestros montajes oficiales.',
-                                        'is_sale' => (bool) $hpProd->is_sale,
-                                        'image' => $getProductImage($hpProd),
-                                    ];
-                                }
-                            }
-                        @endphp
-
-                        <!-- Composición Fotográfica Dinámica e Interactiva (Lookbook Hotspots + Quick Photo Switcher) -->
+                        <!-- Composición Fotográfica Limpia (Galería con Cambio de Perspectiva) -->
                         <div class="space-y-4 sm:space-y-6"
                              x-data="{
                                  mainPhoto: {{ Js::from($tenoCover) }},
                                  subPhotos: {{ Js::from($tenoSubPhotos) }},
-                                 activeHotspot: null,
-                                 showHotspots: true,
-                                 hotspots: {{ Js::from($montajeHotspots) }},
                                  swapPhoto(index) {
                                      if (index < 0 || index >= this.subPhotos.length) return;
-                                     this.activeHotspot = null;
                                      const currentMain = this.mainPhoto;
                                      this.mainPhoto = this.subPhotos[index];
                                      this.subPhotos[index] = currentMain;
                                  }
                              }">
-                            <!-- Foto 1: Mesa Principal Gran Angular con Hotspots Interactivos -->
-                            <div class="relative rounded-2xl overflow-hidden shadow-lg border border-zinc-200/80 dark:border-zinc-700/80 group"
-                                 @click.self="activeHotspot = null">
+                            <!-- Foto 1: Mesa Principal Gran Angular -->
+                            <div class="relative rounded-2xl overflow-hidden shadow-lg border border-zinc-200/80 dark:border-zinc-700/80 group">
                                 <img :src="mainPhoto"
                                      src="{{ $tenoCover }}" 
                                      alt="{{ $teno['title'] }}" 
                                      class="w-full h-64 sm:h-96 md:h-[500px] object-cover group-hover:scale-[1.015] transition-all duration-700 ease-out">
-
-                                <!-- Badge Superior Lookbook Interactivo -->
-                                <template x-if="hotspots.length > 0">
-                                    <div class="absolute top-3 left-3 right-3 sm:top-3.5 sm:left-3.5 sm:right-3.5 flex items-center justify-between gap-2 z-20 pointer-events-none">
-                                        <div class="inline-flex items-center gap-2 bg-zinc-950/75 backdrop-blur-md text-white text-[10px] sm:text-xs font-mono px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full border border-amber-400/40 shadow-lg pointer-events-auto max-w-full">
-                                            <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping shrink-0"></span>
-                                            <span class="truncate sm:whitespace-normal">Toca los puntos <strong>(+)</strong> para cotizar</span>
-                                        </div>
-                                        <button type="button"
-                                                @click="showHotspots = !showHotspots; activeHotspot = null"
-                                                class="pointer-events-auto hidden sm:inline-flex items-center gap-1.5 bg-zinc-950/75 hover:bg-zinc-900 backdrop-blur-md text-zinc-200 text-[10px] font-mono px-3 py-1.5 rounded-full border border-white/20 transition shrink-0">
-                                            <span x-text="showHotspots ? 'Ocultar Puntos' : 'Mostrar Puntos'"></span>
-                                        </button>
-                                    </div>
-                                </template>
-
-                                <!-- Puntos Pulsantes (Hotspots) sobre la Fotografía -->
-                                <template x-if="showHotspots && hotspots.length > 0">
-                                    <div class="absolute inset-0 z-20 pointer-events-none">
-                                        <template x-for="(spot, index) in hotspots" :key="index">
-                                            <div class="absolute pointer-events-auto"
-                                                 :style="`left: ${spot.x}%; top: ${spot.y}%; transform: translate(-50%, -50%);`">
-                                                <!-- Botón Pin Dorado Pulsante -->
-                                                <button type="button"
-                                                        @mouseenter="activeHotspot = index"
-                                                        @click.stop="activeHotspot = (activeHotspot === index ? null : index)"
-                                                        :aria-label="'Ver pieza: ' + spot.name"
-                                                        class="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center transition-transform duration-300 focus:outline-none"
-                                                        :class="activeHotspot === index ? 'scale-125 bg-amber-400 text-zinc-950 ring-4 ring-white/80 shadow-2xl' : 'bg-zinc-950/85 hover:bg-amber-400 text-amber-400 hover:text-zinc-950 border-2 border-amber-400 shadow-xl hover:scale-110'">
-                                                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-50"></span>
-                                                    <svg class="w-4 h-4 relative z-10 transition-transform duration-300"
-                                                         :class="activeHotspot === index ? 'rotate-45' : ''"
-                                                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
-                                                    </svg>
-                                                </button>
-
-                                                <!-- Tarjeta Flotante Desktop/Tablet del Hotspot (en móvil se ancla centrada abajo sin recorte) -->
-                                                <div x-show="activeHotspot === index"
-                                                     x-transition:enter="transition ease-out duration-200"
-                                                     x-transition:enter-start="opacity-0 scale-90 translate-y-2"
-                                                     x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-                                                     x-transition:leave="transition ease-in duration-150"
-                                                     x-transition:leave-start="opacity-100 scale-100 translate-y-0"
-                                                     x-transition:leave-end="opacity-0 scale-90 translate-y-2"
-                                                     @click.outside="if (activeHotspot === index) activeHotspot = null"
-                                                     :class="[spot.x > 46 ? 'right-0' : 'left-0', spot.y < 44 ? 'top-full mt-3' : 'bottom-full mb-3']"
-                                                     class="hidden sm:block absolute w-72 bg-zinc-950/95 backdrop-blur-xl text-white rounded-2xl p-3.5 border border-amber-400/50 shadow-2xl z-30"
-                                                     style="display: none;">
-                                                    <div class="flex items-start gap-3">
-                                                        <img :src="spot.image"
-                                                             :alt="spot.name"
-                                                             :class="(spot.image || '').includes('default-') ? 'bg-white object-contain p-1' : 'object-cover'"
-                                                             class="w-14 h-14 rounded-xl border border-white/15 shrink-0">
-                                                        <div class="min-w-0 flex-1">
-                                                            <span class="text-[9px] font-mono uppercase tracking-wider text-amber-400 block truncate" x-text="spot.tag"></span>
-                                                            <h5 class="font-serif font-bold text-sm text-white truncate mt-0.5" x-text="spot.name"></h5>
-                                                            <div class="flex items-baseline justify-between mt-1">
-                                                                <span class="font-mono font-bold text-xs text-amber-300" x-text="'$' + Number(spot.price).toLocaleString('es-CL') + ' / un.'"></span>
-                                                                <span class="text-[10px] font-mono text-zinc-400" x-text="'Cód: ' + spot.code"></span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <div class="mt-3 pt-2.5 border-t border-white/10 flex items-center gap-2">
-                                                        <button type="button"
-                                                                @click.stop="addItem(spot.id, spot.name, spot.price, spot.stock, spot.code, $event, spot.image)"
-                                                                class="flex-1 py-1.5 px-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-[11px] flex items-center justify-center gap-1 transition shadow">
-                                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
-                                                            <span>Cotizar Pieza</span>
-                                                        </button>
-                                                        <button type="button"
-                                                                @click.stop="openDetail(spot); activeHotspot = null"
-                                                                class="py-1.5 px-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-medium transition">
-                                                            Ficha
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </template>
-                                    </div>
-                                </template>
-
-                                <!-- Tarjeta Móvil Segura del Hotspot (anclada al ancho de la foto, cero recorte ni desborde) -->
-                                <template x-if="activeHotspot !== null && hotspots[activeHotspot]">
-                                    <div @click.stop
-                                         class="sm:hidden absolute inset-x-2.5 bottom-2.5 z-30 bg-zinc-950/95 backdrop-blur-xl text-white rounded-2xl p-3 border border-amber-400/50 shadow-2xl">
-                                        <div class="flex items-center gap-2.5">
-                                            <img :src="hotspots[activeHotspot].image"
-                                                 :alt="hotspots[activeHotspot].name"
-                                                 :class="(hotspots[activeHotspot].image || '').includes('default-') ? 'bg-white object-contain p-1' : 'object-cover'"
-                                                 class="w-11 h-11 rounded-xl border border-white/15 shrink-0">
-                                            <div class="min-w-0 flex-1">
-                                                <h5 class="font-serif font-bold text-xs text-white truncate" x-text="hotspots[activeHotspot].name"></h5>
-                                                <span class="font-mono font-bold text-[11px] text-amber-300" x-text="'$' + Number(hotspots[activeHotspot].price).toLocaleString('es-CL') + ' / un.'"></span>
-                                            </div>
-                                            <button type="button"
-                                                    @click.stop="addItem(hotspots[activeHotspot].id, hotspots[activeHotspot].name, hotspots[activeHotspot].price, hotspots[activeHotspot].stock, hotspots[activeHotspot].code, $event, hotspots[activeHotspot].image)"
-                                                    class="py-1.5 px-2.5 rounded-xl bg-amber-400 text-zinc-950 font-bold text-[11px] shrink-0">
-                                                + Cotizar
-                                            </button>
-                                            <button type="button"
-                                                    @click.stop="activeHotspot = null"
-                                                    aria-label="Cerrar detalle"
-                                                    class="w-7 h-7 rounded-lg bg-white/10 text-zinc-300 flex items-center justify-center shrink-0 text-xs">
-                                                &times;
-                                            </button>
-                                        </div>
-                                    </div>
-                                </template>
 
                                 <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent flex items-end justify-between p-3.5 sm:p-6 pointer-events-none">
                                     <div class="text-white min-w-0">
@@ -1269,40 +1445,12 @@
                                     </div>
                                     @if(count($tenoSubPhotos) > 0)
                                         <span class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-mono text-amber-300 bg-black/50 backdrop-blur-md px-3 py-1 rounded-full border border-amber-400/30 shrink-0">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                                            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
                                             {{ count($tenoSubPhotos) === 1 ? 'Haz clic en la foto inferior para alternar vista' : 'Haz clic en las fotos inferiores para alternar vista' }}
                                         </span>
                                     @endif
                                 </div>
                             </div>
-
-                            <!-- Barra Sincronizada: Piezas del Catálogo presentes en el Lookbook (1 col en móvil, 2 en tablet, 4 en desktop) -->
-                            <template x-if="hotspots.length > 0">
-                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-                                    <template x-for="(spot, idx) in hotspots" :key="'chip-' + idx">
-                                        <div @mouseenter="showHotspots = true; activeHotspot = idx"
-                                             @click="showHotspots = true; activeHotspot = (activeHotspot === idx ? null : idx)"
-                                             :class="activeHotspot === idx ? 'border-amber-500 ring-2 ring-amber-500/20 bg-amber-50/50 dark:bg-amber-950/30' : 'border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900/90 hover:border-amber-400/60'"
-                                             class="cursor-pointer rounded-xl border p-2.5 flex items-center gap-2.5 transition-all duration-200 shadow-xs">
-                                            <img :src="spot.image"
-                                                 :alt="spot.name"
-                                                 :class="(spot.image || '').includes('default-') ? 'bg-white object-contain p-1' : 'object-cover'"
-                                                 class="w-10 h-10 rounded-lg border border-zinc-200/80 dark:border-zinc-700 shrink-0">
-                                            <div class="min-w-0 flex-1">
-                                                <span class="text-[9px] font-mono uppercase tracking-wider text-amber-700 dark:text-amber-400 block truncate" x-text="'Punto ' + (idx + 1)"></span>
-                                                <p class="text-xs font-semibold text-zinc-900 dark:text-white truncate" x-text="spot.name"></p>
-                                                <span class="text-[11px] font-mono font-bold text-zinc-600 dark:text-zinc-300" x-text="'$' + Number(spot.price).toLocaleString('es-CL')"></span>
-                                            </div>
-                                            <button type="button"
-                                                    @click.stop="addItem(spot.id, spot.name, spot.price, spot.stock, spot.code, $event, spot.image)"
-                                                    title="Agregar a cotización"
-                                                    class="w-7 h-7 rounded-lg bg-zinc-900 hover:bg-amber-500 dark:bg-zinc-800 dark:hover:bg-amber-500 text-white hover:text-zinc-950 flex items-center justify-center shrink-0 transition">
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
-                                            </button>
-                                        </div>
-                                    </template>
-                                </div>
-                            </template>
 
                             <!-- Fotos Adicionales de la Galería (sin duplicados, adaptables a la cantidad real cargada) -->
                             @if(count($tenoSubPhotos) > 0)
@@ -1426,340 +1574,16 @@
         </div>
     @endif
 
-    <!-- CONTENIDO PRINCIPAL: CATÁLOGO DE ARRIENDOS Y FILTROS -->
-    <main id="catalogo" class="scroll-mt-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-14 sm:pt-8 sm:pb-16 flex-1 w-full">
-
-        @if($activeCategory && $categorySeo)
-            <!-- Encabezado SEO Dedicado por Categoría (H1 único + Breadcrumb + Propuesta de Valor) -->
-            <div class="mb-6 sm:mb-8 rounded-3xl bg-white dark:bg-zinc-900/90 border border-zinc-200/90 dark:border-zinc-800 p-5 sm:p-8 shadow-sm">
-                <nav aria-label="Ruta de navegación" class="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mb-3">
-                    <a href="{{ route('catalog.index') }}" class="hover:text-amber-700 dark:hover:text-amber-400 transition">Inicio</a>
-                    <span aria-hidden="true">/</span>
-                    <span class="text-zinc-900 dark:text-zinc-200 font-semibold">Arriendo de {{ $activeCategory->name }}</span>
-                </nav>
-
-                <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-                    <div class="max-w-3xl">
-                        <span class="text-[10px] font-mono uppercase tracking-[0.22em] text-amber-800 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 px-3 py-1 rounded-full inline-block mb-2.5 font-semibold">
-                            Catálogo Especializado &bull; {{ $products->total() }} artículos disponibles
-                        </span>
-                        <h1 class="font-serif text-2xl sm:text-4xl lg:text-5xl font-light text-zinc-900 dark:text-white tracking-tight leading-tight">
-                            {{ $categorySeo['h1'] }} <span class="italic font-normal text-amber-700 dark:text-amber-400">{{ $categorySeo['h1_accent'] }}</span>
-                        </h1>
-                        <p class="text-xs sm:text-sm md:text-base text-zinc-600 dark:text-zinc-300 mt-3 leading-relaxed font-light">
-                            {{ $categorySeo['lead'] }}
-                        </p>
-                    </div>
-
-                    <div class="flex flex-wrap items-center gap-2 shrink-0">
-                        <a href="{{ route('catalog.index') }}#catalogo"
-                           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 text-xs font-semibold transition">
-                            &larr; Ver todo el catálogo
-                        </a>
-                        <button type="button"
-                                @click="cartOpen = true"
-                                class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-zinc-950 text-xs font-semibold transition shadow-xs">
-                            <span>Mi Cotización</span>
-                            <span class="font-mono font-bold px-1.5 py-0.5 rounded-full bg-white/20 dark:bg-black/15" x-text="countItems()"></span>
-                        </button>
-                    </div>
-                </div>
-
-                <ul class="mt-4 pt-4 border-t border-zinc-100 dark:border-zinc-800/80 flex flex-wrap gap-x-5 gap-y-2 text-xs text-zinc-600 dark:text-zinc-300">
-                    @foreach($categorySeo['highlights'] as $highlight)
-                        <li class="inline-flex items-center gap-1.5">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
-                            <span>{{ $highlight }}</span>
-                        </li>
-                    @endforeach
-                </ul>
-            </div>
-        @else
-            <div class="mb-6 sm:mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
-                <div>
-                    <span class="text-[10px] font-mono uppercase tracking-[0.25em] text-amber-800 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 px-3.5 py-1 rounded-full inline-block mb-2 font-semibold">
-                        Inventario Oficial
-                    </span>
-                    <h2 class="font-serif text-2xl sm:text-4xl font-light text-zinc-900 dark:text-white tracking-wide">
-                        Catálogo de <span class="italic font-normal text-amber-700 dark:text-amber-500">Arriendos</span>
-                    </h2>
-                    <p class="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 mt-1 font-light">
-                        Elige las piezas exactas de nuestros montajes o filtra por categoría para armar tu cotización.
-                    </p>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-2.5">
-                    <span class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 text-xs text-zinc-600 dark:text-zinc-300 shadow-xs">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <span><strong class="font-mono text-zinc-900 dark:text-white">{{ $categories->sum('products_count') }}</strong> artículos activos</span>
-                    </span>
-                    <button type="button"
-                            @click="cartOpen = true"
-                            class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-zinc-950 text-xs font-semibold transition shadow-xs">
-                        <span>Mi Cotización</span>
-                        <span class="font-mono font-bold px-1.5 py-0.5 rounded-full bg-white/20 dark:bg-black/15" x-text="countItems()"></span>
-                    </button>
-                </div>
-            </div>
-        @endif
-
-        <!-- Buscador Integrado + Atajos Populares Balanceados -->
-        <div class="mb-7 bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 p-3 sm:p-4 rounded-2xl shadow-sm flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3 relative">
-            <form method="GET" action="{{ route('catalog.index') }}#catalogo" class="flex gap-2 w-full lg:flex-1 lg:max-w-2xl relative min-w-0">
-                @if(request('categoria'))
-                    <input type="hidden" name="categoria" value="{{ request('categoria') }}">
-                @endif
-                <div class="relative flex-1 min-w-0">
-                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-400 dark:text-zinc-500">
-                        <template x-if="!isSearching">
-                            <svg class="w-4 h-4 text-zinc-500 dark:text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                            </svg>
-                        </template>
-                        <template x-if="isSearching">
-                            <svg class="w-4 h-4 text-amber-600 animate-spin" fill="none" viewBox="0 0 24 24">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
-                            </svg>
-                        </template>
-                    </span>
-                    <input type="text" 
-                           name="buscar" 
-                           x-model="searchQuery" 
-                           @input.debounce.300ms="liveSearch()"
-                           @keydown.escape="clearLiveSearch()"
-                           maxlength="60"
-                           value="{{ request('buscar') }}" 
-                           placeholder="Buscar por nombre o código (ej: 1030, copa, mesa, lino)..." 
-                           class="w-full bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-full pl-10 pr-10 py-2.5 text-xs sm:text-sm text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-600 focus:bg-white dark:focus:bg-zinc-800 transition duration-200" />
-                    
-                    <button type="button" 
-                            x-show="searchQuery && searchQuery.trim().length > 0" 
-                            @click="searchQuery = ''; clearLiveSearch()"
-                            class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition"
-                            title="Limpiar búsqueda">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                    </button>
-                </div>
-                <button type="submit" class="bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-500 dark:hover:bg-amber-600 text-white dark:text-zinc-950 font-semibold px-4 sm:px-6 py-2.5 rounded-full text-xs sm:text-sm transition duration-200 active:scale-95 shadow-sm shrink-0">
-                    Buscar
-                </button>
-
-                <!-- Dropdown Flotante de Resultados en Tiempo Real -->
-                <div x-show="searchResults !== null" 
-                     x-transition:enter="transition ease-out duration-200"
-                     x-transition:enter-start="opacity-0 translate-y-1"
-                     x-transition:enter-end="opacity-100 translate-y-0"
-                     x-transition:leave="transition ease-in duration-150"
-                     x-transition:leave-start="opacity-100 translate-y-0"
-                     x-transition:leave-end="opacity-0 translate-y-1"
-                     @click.outside="clearLiveSearch()"
-                     class="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-zinc-200 dark:border-zinc-800 z-50 overflow-hidden max-h-96 flex flex-col"
-                     style="display: none;">
-                    
-                    <div class="p-3 bg-zinc-50 dark:bg-zinc-800 border-b border-zinc-100 dark:border-zinc-700 flex justify-between items-center text-xs">
-                        <span class="font-semibold text-zinc-700 dark:text-zinc-300 font-mono" x-text="searchResults ? searchResults.length + ' resultado(s) en vivo' : ''"></span>
-                        <button type="button" @click="clearLiveSearch()" class="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 font-medium text-xs">Cerrar &times;</button>
-                    </div>
-
-                    <div class="overflow-y-auto divide-y divide-zinc-100 dark:divide-zinc-800 p-2">
-                        <template x-if="searchResults && searchResults.length === 0">
-                            <div class="p-6 text-center text-zinc-500 dark:text-zinc-400 text-xs">
-                                No se encontraron productos coincidentes.
-                            </div>
-                        </template>
-
-                        <template x-for="item in (searchResults || [])" :key="item.id">
-                            <div class="p-2.5 hover:bg-zinc-50 dark:hover:bg-zinc-800 rounded-xl transition flex items-center justify-between gap-3">
-                                <div class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer"
-                                     @click="openDetail({
-                                         id: item.id,
-                                         name: item.name,
-                                         code: item.code,
-                                         price: item.rental_price,
-                                         stock: item.stock,
-                                         category: item.category_name,
-                                         description: 'Pieza de alta calidad para ambientación de eventos.',
-                                         is_sale: false,
-                                         image: getLiveImage(item)
-                                     })">
-                                    <img :src="getLiveImage(item)" 
-                                         :alt="item.name" 
-                                         :class="getLiveImage(item).includes('default-') ? 'bg-white object-contain p-1' : 'object-cover bg-zinc-100 dark:bg-zinc-800'"
-                                         class="w-12 h-12 rounded-lg shrink-0 border border-zinc-200 dark:border-zinc-700">
-                                    <div class="min-w-0">
-                                        <p class="font-semibold text-zinc-900 dark:text-white text-xs sm:text-sm truncate" x-text="item.name"></p>
-                                        <p class="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono mt-0.5 truncate">
-                                            <span x-text="'Cód: ' + item.code"></span> &bull; 
-                                            <span x-text="item.category_name"></span> &bull; 
-                                            <span class="font-semibold text-zinc-800 dark:text-zinc-200" x-text="'$' + Number(item.rental_price).toLocaleString('es-CL')"></span>
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <div class="flex items-center gap-2 shrink-0">
-                                    <template x-if="item.stock > 0">
-                                        <button type="button" 
-                                                @click="addItem(item.id, item.name, item.rental_price, item.stock, item.code, $event, getLiveImage(item))"
-                                                class="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-white text-xs font-semibold shadow-sm active:scale-95 transition">
-                                            + Agregar
-                                        </button>
-                                    </template>
-                                    <template x-if="item.stock <= 0">
-                                        <span class="text-[10px] text-zinc-400 dark:text-zinc-500 font-mono">Sin stock</span>
-                                    </template>
-                                </div>
-                            </div>
-                        </template>
-                    </div>
-                </div>
-            </form>
-
-            <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2">
-                <!-- Atajos rápidos de búsqueda popular -->
-                <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-                    <span class="text-zinc-400 dark:text-zinc-500 font-mono uppercase tracking-wider text-[10px] mr-0.5 hidden sm:inline">Populares:</span>
-                    @foreach(['Copa', 'Plato', 'Silla', 'Mantel'] as $quickTerm)
-                        <button type="button"
-                                @click="searchQuery = '{{ $quickTerm }}'; liveSearch()"
-                                class="px-2.5 py-1 rounded-full bg-zinc-100 hover:bg-amber-50 dark:bg-zinc-800 dark:hover:bg-amber-950/40 text-zinc-700 dark:text-zinc-300 hover:text-amber-800 dark:hover:text-amber-300 border border-zinc-200/80 dark:border-zinc-700 hover:border-amber-300 dark:hover:border-amber-700 transition font-medium">
-                            {{ $quickTerm }}
-                        </button>
-                    @endforeach
-                </div>
-
-                <div x-show="activeCategory || (searchQuery && searchQuery.trim().length > 0)" 
-                     class="flex items-center gap-2" 
-                     style="{{ (!request('buscar') && !request('categoria')) ? 'display: none;' : '' }}">
-                    <button type="button" 
-                            @click.prevent="searchQuery = ''; clearLiveSearch(); filterCategory('', '{{ route('catalog.index') }}#catalogo')" 
-                            class="group inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/40 border border-rose-200 dark:border-rose-800 px-3.5 py-1.5 rounded-full transition-all duration-200 cursor-pointer shadow-sm">
-                        <span>Limpiar</span>
-                        <svg class="w-3.5 h-3.5 group-hover:rotate-90 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Carrusel Horizontal de Categorías con Conteo Activo (Navegación Instantánea con 0ms Latencia) -->
-        <nav class="flex gap-2 overflow-x-auto max-w-full pb-3 sm:pb-4 mb-6 sm:mb-8 no-scrollbar items-center">
-            <a href="{{ route('catalog.index', array_filter(['buscar' => request('buscar')])) }}#catalogo" 
-               @click.prevent="filterCategory('', '{{ route('catalog.index', array_filter(['buscar' => request('buscar')])) }}#catalogo')"
-               :class="activeCategory === '' ? 'bg-zinc-900 dark:bg-amber-500 text-white dark:text-zinc-950 shadow-md ring-2 ring-amber-500/20' : 'bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700 border border-zinc-200/90 dark:border-zinc-700'"
-               class="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-200 cursor-pointer shadow-sm shrink-0">
-                Todos los productos
-            </a>
-            @foreach ($categories as $cat)
-                @php
-                    $categoryUrl = request('buscar')
-                        ? route('catalog.category', ['category' => $cat->slug, 'buscar' => request('buscar')]).'#catalogo'
-                        : route('catalog.category', $cat->slug).'#catalogo';
-                @endphp
-                <a href="{{ $categoryUrl }}" 
-                   @click.prevent="filterCategory('{{ $cat->slug }}', '{{ $categoryUrl }}')"
-                   :class="activeCategory === '{{ $cat->slug }}' ? 'bg-zinc-900 dark:bg-amber-500 text-white dark:text-zinc-950 shadow-md ring-2 ring-amber-500/20' : 'bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700 border border-zinc-200/90 dark:border-zinc-700'"
-                   class="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-200 cursor-pointer shadow-sm shrink-0">
-                    {{ $cat->name }}
-                    <span class="ml-1 opacity-75 font-normal">({{ $cat->products_count }})</span>
-                </a>
-            @endforeach
-        </nav>
-
-        <!-- Contenedor Reactivo de Grilla de Productos -->
-        <div id="products-grid-container" class="relative min-h-[360px]">
-            <!-- Skeleton/Cargador sutil de transición de categorías -->
-            <div x-show="isFiltering" 
-                 x-transition:enter="transition ease-out duration-150"
-                 x-transition:enter-start="opacity-0"
-                 x-transition:enter-end="opacity-100"
-                 x-transition:leave="transition ease-in duration-150"
-                 x-transition:leave-start="opacity-100"
-                 x-transition:leave-end="opacity-0"
-                 class="absolute inset-0 bg-white/70 dark:bg-zinc-950/70 backdrop-blur-[2px] z-20 flex items-center justify-center rounded-3xl"
-                 style="display: none;">
-                <div class="flex items-center gap-3 bg-zinc-900 dark:bg-zinc-800 text-white px-5 py-2.5 rounded-full shadow-2xl border border-zinc-700">
-                    <svg class="animate-spin h-4 w-4 text-amber-500" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    <span class="text-xs font-semibold tracking-wide">Cargando categoría...</span>
-                </div>
-            </div>
-
-            <div id="products-grid-inner">
-                @include('catalog.partials.product_grid', ['products' => $products, 'getProductImage' => $getProductImage])
-            </div>
-        </div>
-
-        @if($activeCategory && $categorySeo)
-            <!-- Bloque Editorial SEO y Enlazado Interno entre Categorías -->
-            <section class="mt-12 rounded-3xl bg-white dark:bg-zinc-900/80 border border-zinc-200/90 dark:border-zinc-800 p-6 sm:p-8 shadow-xs">
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                    <div class="lg:col-span-7">
-                        <h2 class="font-serif text-xl sm:text-2xl font-medium text-zinc-900 dark:text-white">
-                            {{ $categorySeo['seo_heading'] }}
-                        </h2>
-                        <p class="mt-2.5 text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed font-light">
-                            {{ $categorySeo['seo_paragraph'] }}
-                        </p>
-                    </div>
-                    <div class="lg:col-span-5 lg:border-l lg:border-zinc-100 lg:dark:border-zinc-800 lg:pl-6">
-                        <h3 class="text-[11px] font-mono uppercase tracking-[0.18em] text-zinc-500 dark:text-zinc-400 font-semibold mb-3">
-                            Explora otras categorías en arriendo
-                        </h3>
-                        <div class="flex flex-wrap gap-2">
-                            @foreach($categories as $otherCat)
-                                @if($otherCat->id !== $activeCategory->id)
-                                    <a href="{{ route('catalog.category', $otherCat->slug) }}"
-                                       class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-50 hover:bg-amber-50 dark:bg-zinc-800 dark:hover:bg-amber-950/40 border border-zinc-200 dark:border-zinc-700 hover:border-amber-300 dark:hover:border-amber-700 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:text-amber-800 dark:hover:text-amber-300 transition">
-                                        <span>Arriendo de {{ $otherCat->name }}</span>
-                                        <span class="text-[10px] font-mono opacity-70">({{ $otherCat->products_count }})</span>
-                                    </a>
-                                @endif
-                            @endforeach
-                        </div>
-                    </div>
-                </div>
-            </section>
-        @endif
-    </main>
-
-    <!-- SECCIÓN CÓMO COTIZAR (GUÍA COMPLETA, CAJONES ELEGANTES Y MODO OSCURO CON LUZ SPOTLIGHT INTERACTIVA) -->
+    <!-- SECCIÓN CÓMO COTIZAR -->
     <section id="como-cotizar"
-             x-data="{
-                 mouseX: 50,
-                 mouseY: 45,
-                 spotlightActive: false,
-                 handleMouseMove(e) {
-                     const rect = e.currentTarget.getBoundingClientRect();
-                     this.mouseX = ((e.clientX - rect.left) / rect.width) * 100;
-                     this.mouseY = ((e.clientY - rect.top) / rect.height) * 100;
-                     this.spotlightActive = true;
-                 }
-             }"
-             @mousemove="handleMouseMove($event)"
-             @mouseleave="spotlightActive = false"
-             class="py-20 sm:py-24 bg-white dark:bg-zinc-950 border-t border-b border-zinc-200/80 dark:border-zinc-800 scroll-mt-16 relative overflow-hidden">
-        <!-- 1. Luz Spotlight Interactiva que sigue el cursor -->
-        <div class="pointer-events-none absolute inset-0 transition-opacity duration-500"
-             :class="spotlightActive ? 'opacity-100' : 'opacity-50'"
-             :style="`background: radial-gradient(620px circle at ${mouseX}% ${mouseY}%, rgba(234, 183, 89, 0.16), rgba(16, 185, 129, 0.05) 45%, transparent 75%);`">
-        </div>
-
-        <!-- 2. Orbes Flotantes de Luz Ambiental -->
-        <div class="hero-orb-1 pointer-events-none absolute -top-24 right-1/4 w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-amber-400/12 dark:bg-amber-500/10 blur-3xl"></div>
-        <div class="hero-orb-2 pointer-events-none absolute -bottom-24 left-1/4 w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-emerald-400/10 dark:bg-teal-500/10 blur-3xl"></div>
-
-        <!-- 3. Retícula Arquitectónica con Máscara Radial -->
-        <div class="hero-grid-mask absolute inset-0 pointer-events-none"></div>
-
+             class="py-20 sm:py-24 bg-white dark:bg-zinc-950 border-t border-b border-zinc-200/80 dark:border-zinc-800 scroll-mt-16 relative">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-            <!-- Encabezado Editorial Fiel al Contenido del Cliente -->
+            <!-- Encabezado Editorial -->
             <div class="text-center max-w-3xl mx-auto mb-16 sm:mb-20">
                 <div class="inline-flex flex-wrap items-center justify-center gap-2 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 px-3.5 sm:px-4 py-1.5 rounded-full mb-4 shadow-sm max-w-full">
-                    <span class="w-2 h-2 rounded-full bg-amber-600 animate-pulse shrink-0"></span>
+                    <span class="w-2 h-2 rounded-full bg-amber-600 shrink-0"></span>
                     <span class="text-[10px] sm:text-xs font-mono font-medium tracking-wider sm:tracking-widest uppercase text-amber-800 dark:text-amber-400">
-                        CELEBRA CON ESTILO &bull; TU EVENTO, NUESTRO MOBILIARIO
+                        GUÍA DE RESERVA &bull; TRANSPARENCIA EN CADA PASO
                     </span>
                 </div>
 
@@ -1768,7 +1592,7 @@
                 </h2>
 
                 <p class="text-xs sm:text-sm md:text-base text-zinc-600 dark:text-zinc-400 mt-4 font-light leading-relaxed max-w-2xl mx-auto">
-                    ¿Buscas la manera de cómo cotizar mobiliario para tu próximo evento? En <span class="font-medium text-zinc-900 dark:text-white">{{ $settings->site_name ?? 'Arriendos & Eventos' }}</span> te ayudamos a hacerlo fácil y rápido. Nuestro servicio incluye una amplia variedad de mobiliario para eventos, perfecto para cualquier ocasión. Ya sea que necesites sillas, mesas o decoración, nuestro equipo está listo para asistirte. Consulta cómo cotizar mobiliario con nosotros y haz de tu celebración una experiencia inolvidable.
+                    En <span class="font-medium text-zinc-900 dark:text-white">{{ $settings->site_name ?? 'VYS · Productora de Eventos' }}</span> hacemos que armar tu evento sea simple y claro. Selecciona sillas, mesas, vajilla o mantelería con stock real, coordina tu fecha por WhatsApp y nosotros nos encargamos del despacho y lavado.
                 </p>
             </div>
 
@@ -1896,40 +1720,40 @@
                 </div>
 
                 <!-- Cajón 4: DEVUELVE -->
-                <div data-reveal class="relative overflow-hidden bg-zinc-50/80 dark:bg-zinc-900/90 rounded-3xl p-6 sm:p-8 border border-zinc-200/90 dark:border-zinc-800 hover:border-violet-500/60 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group">
-                    <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-violet-500 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                <div data-reveal class="relative overflow-hidden bg-zinc-50/80 dark:bg-zinc-900/90 rounded-3xl p-6 sm:p-8 border border-zinc-200/90 dark:border-zinc-800 hover:border-amber-500/60 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group">
+                    <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-amber-500 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                     <div>
                         <div class="flex items-center justify-between mb-5">
-                            <span class="text-xs font-mono font-bold tracking-widest text-violet-700 dark:text-violet-400 bg-violet-100/70 dark:bg-violet-950/60 border border-violet-200 dark:border-violet-800/80 px-3 py-1 rounded-full uppercase">
+                            <span class="text-xs font-mono font-bold tracking-widest text-amber-800 dark:text-amber-400 bg-amber-100/70 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/80 px-3 py-1 rounded-full uppercase">
                                 Paso 04
                             </span>
-                            <div class="w-12 h-12 rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center border border-violet-500/20 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
+                            <div class="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-700 dark:text-amber-400 flex items-center justify-center border border-amber-500/20 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
                                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                             </div>
                         </div>
 
-                        <h3 class="font-serif text-2xl font-bold text-zinc-900 dark:text-white mb-4 tracking-wide group-hover:text-violet-700 dark:group-hover:text-violet-400 transition-colors">
+                        <h3 class="font-serif text-2xl font-bold text-zinc-900 dark:text-white mb-4 tracking-wide group-hover:text-amber-700 dark:group-hover:text-amber-400 transition-colors">
                             DEVUELVE
                         </h3>
 
                         <ul class="space-y-3 text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 font-light leading-relaxed">
                             <li class="flex items-start gap-2.5">
-                                <span class="w-1.5 h-1.5 rounded-full bg-violet-500 mt-2 shrink-0"></span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 mt-2 shrink-0"></span>
                                 <span>Nuestro equipo se contactará previamente para coordinar el retiro.</span>
                             </li>
                             <li class="flex items-start gap-2.5">
-                                <span class="w-1.5 h-1.5 rounded-full bg-violet-500 mt-2 shrink-0"></span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 mt-2 shrink-0"></span>
                                 <span>Es importante que haya alguien encargado de la devolución para contabilizar los productos.</span>
                             </li>
                             <li class="flex items-start gap-2.5">
-                                <span class="w-1.5 h-1.5 rounded-full bg-violet-500 mt-2 shrink-0"></span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 mt-2 shrink-0"></span>
                                 <span>Recuerda que el mobiliario debe estar ordenado, apilado y en el mismo lugar que fue la entrega.</span>
                             </li>
                         </ul>
                     </div>
 
-                    <div class="mt-6 pt-4 border-t border-zinc-200/70 dark:border-zinc-800 text-xs font-semibold text-violet-700 dark:text-violet-400 flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-violet-500"></span>
+                    <div class="mt-6 pt-4 border-t border-zinc-200/70 dark:border-zinc-800 text-xs font-semibold text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
                         <span>Retiro puntual en el lugar</span>
                     </div>
                 </div>
@@ -2015,7 +1839,7 @@
                         </h3>
 
                         <p class="text-sm sm:text-base text-zinc-300 font-light leading-relaxed mt-4">
-                            En nuestro servicio de alquiler de mobiliario, nos encargamos del lavado de todo el mobiliario para que tú solo disfrutes de la fiesta. Relájate y nosotros nos ocupamos de los detalles.
+                            En nuestro servicio de arriendo de mobiliario y vajilla, nos encargamos del lavado de todo el equipamiento para que tú solo disfrutes de la fiesta. Relájate y nosotros nos ocupamos de los detalles.
                         </p>
 
                         <p class="text-xs sm:text-sm text-amber-200/90 font-medium mt-2">
@@ -2041,32 +1865,9 @@
         </div>
     </section>
 
-    <!-- SECCIÓN DE ENVÍOS Y LOGÍSTICA EDITORIAL CON LUZ SPOTLIGHT INTERACTIVA -->
+    <!-- SECCIÓN DE ENVÍOS Y LOGÍSTICA EDITORIAL -->
     <section id="envios"
-             x-data="{
-                 mouseX: 50,
-                 mouseY: 50,
-                 spotlightActive: false,
-                 handleMouseMove(e) {
-                     const rect = e.currentTarget.getBoundingClientRect();
-                     this.mouseX = ((e.clientX - rect.left) / rect.width) * 100;
-                     this.mouseY = ((e.clientY - rect.top) / rect.height) * 100;
-                     this.spotlightActive = true;
-                 }
-             }"
-             @mousemove="handleMouseMove($event)"
-             @mouseleave="spotlightActive = false"
-             class="relative overflow-hidden py-20 sm:py-24 bg-zinc-100/70 dark:bg-zinc-900/60 border-t border-b border-zinc-200/80 dark:border-zinc-800 scroll-mt-16">
-        <!-- 1. Luz Spotlight Interactiva que sigue el cursor -->
-        <div class="pointer-events-none absolute inset-0 transition-opacity duration-500"
-             :class="spotlightActive ? 'opacity-100' : 'opacity-50'"
-             :style="`background: radial-gradient(600px circle at ${mouseX}% ${mouseY}%, rgba(234, 183, 89, 0.17), rgba(200, 147, 51, 0.06) 45%, transparent 75%);`">
-        </div>
-
-        <!-- 2. Orbes Flotantes de Luz Ambiental y Retícula -->
-        <div class="hero-orb-2 pointer-events-none absolute -top-24 left-1/3 w-80 h-80 rounded-full bg-amber-400/12 dark:bg-amber-500/10 blur-3xl"></div>
-        <div class="hero-grid-mask absolute inset-0 pointer-events-none"></div>
-
+             class="relative py-20 sm:py-24 bg-zinc-100/70 dark:bg-zinc-900/60 border-t border-b border-zinc-200/80 dark:border-zinc-800 scroll-mt-16">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
             <div class="text-center max-w-3xl mx-auto mb-16">
                 <span class="text-[10px] sm:text-xs font-mono font-semibold uppercase tracking-widest text-amber-800 dark:text-amber-400 bg-amber-100/70 dark:bg-amber-950/40 px-3 py-1 rounded-full border border-amber-200/80 dark:border-amber-800/60 inline-block mb-3">
@@ -2218,31 +2019,7 @@
 
     <!-- ZONA DE CONTACTO COMPLETA CON LUZ SPOTLIGHT INTERACTIVA -->
     <section id="contacto"
-             x-data="{
-                 mouseX: 50,
-                 mouseY: 45,
-                 spotlightActive: false,
-                 handleMouseMove(e) {
-                     const rect = e.currentTarget.getBoundingClientRect();
-                     this.mouseX = ((e.clientX - rect.left) / rect.width) * 100;
-                     this.mouseY = ((e.clientY - rect.top) / rect.height) * 100;
-                     this.spotlightActive = true;
-                 }
-             }"
-             @mousemove="handleMouseMove($event)"
-             @mouseleave="spotlightActive = false"
-             class="relative overflow-hidden py-20 sm:py-24 bg-white dark:bg-zinc-950 border-t border-zinc-200/80 dark:border-zinc-800 scroll-mt-16">
-        <!-- 1. Luz Spotlight Interactiva que sigue el cursor -->
-        <div class="pointer-events-none absolute inset-0 transition-opacity duration-500"
-             :class="spotlightActive ? 'opacity-100' : 'opacity-50'"
-             :style="`background: radial-gradient(640px circle at ${mouseX}% ${mouseY}%, rgba(234, 183, 89, 0.16), rgba(16, 185, 129, 0.06) 45%, transparent 75%);`">
-        </div>
-
-        <!-- 2. Orbes Flotantes de Luz Ambiental y Retícula -->
-        <div class="hero-orb-1 pointer-events-none absolute -top-24 left-1/4 w-80 h-80 sm:w-96 sm:h-96 rounded-full bg-amber-400/12 dark:bg-amber-500/10 blur-3xl"></div>
-        <div class="hero-orb-2 pointer-events-none absolute -bottom-24 right-1/4 w-80 h-80 sm:w-96 sm:h-96 rounded-full bg-emerald-400/10 dark:bg-emerald-500/10 blur-3xl"></div>
-        <div class="hero-grid-mask absolute inset-0 pointer-events-none"></div>
-
+             class="relative py-20 sm:py-24 bg-white dark:bg-zinc-950 border-t border-zinc-200/80 dark:border-zinc-800 scroll-mt-16">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
             
             <div class="text-center max-w-3xl mx-auto mb-16">
@@ -2281,8 +2058,8 @@
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                                 </div>
                                 <div class="min-w-0 flex-1 break-words">
-                                    <span class="text-[10px] font-mono text-zinc-400 uppercase tracking-widest block">Dirección Matriz</span>
-                                    <span class="text-zinc-200 font-medium">{{ $settings->company_address ?? 'Av. El Parque 4120, Ciudad Empresarial, Huechuraba' }}</span>
+                                    <span class="text-[10px] font-mono text-zinc-400 uppercase tracking-widest block">Dirección Única</span>
+                                    <span class="text-zinc-200 font-medium">{{ $settings->company_address ?? 'Central Nino García 3541, Santiago, Región Metropolitana' }}</span>
                                 </div>
                             </div>
 
@@ -2308,8 +2085,8 @@
                                 </div>
                                 <div class="min-w-0 flex-1 break-words">
                                     <span class="text-[10px] font-mono text-zinc-400 uppercase tracking-widest block">Correo Electrónico</span>
-                                    <a href="mailto:{{ $settings->company_email ?? 'contacto@arriendoseventos.cl' }}" class="text-zinc-200 hover:text-white font-medium break-all">
-                                        {{ $settings->company_email ?? 'contacto@arriendoseventos.cl' }}
+                                    <a href="mailto:{{ $settings->company_email ?? 'productoraeventosvys@gmail.com' }}" class="text-zinc-200 hover:text-white font-medium break-all">
+                                        {{ $settings->company_email ?? 'productoraeventosvys@gmail.com' }}
                                     </a>
                                 </div>
                             </div>
@@ -2319,9 +2096,9 @@
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                 </div>
                                 <div class="min-w-0 flex-1 break-words">
-                                    <span class="text-[10px] font-mono text-zinc-400 uppercase tracking-widest block">Horario de Bodega & Oficina</span>
+                                    <span class="text-[10px] font-mono text-zinc-400 uppercase tracking-widest block">Horario de Atención</span>
                                     <span class="text-zinc-300 font-light text-xs leading-relaxed block">
-                                        {{ $settings->business_hours ?? 'Lunes a Viernes de 09:00 a 19:00 hrs. Sábados de 09:00 a 14:00 hrs.' }}
+                                        {{ $settings->business_hours ?? 'Lunes a Viernes de 09:00 a 17:00 hrs.' }}
                                     </span>
                                 </div>
                             </div>
@@ -2489,32 +2266,8 @@
         </div>
     </section>
 
-    <!-- FOOTER BOUTIQUE LUXURY (Spotlight Reactivo + Subrayado Magnético + Marca de Agua Editorial Gigante) -->
-    <footer x-data="{
-                mouseX: 50,
-                mouseY: 50,
-                spotlightActive: false,
-                handleMouseMove(e) {
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    this.mouseX = ((e.clientX - rect.left) / rect.width) * 100;
-                    this.mouseY = ((e.clientY - rect.top) / rect.height) * 100;
-                    this.spotlightActive = true;
-                }
-            }"
-            @mousemove="handleMouseMove($event)"
-            @mouseleave="spotlightActive = false"
-            class="relative overflow-hidden bg-white dark:bg-zinc-950 border-t border-zinc-200 dark:border-zinc-800 mt-20 pt-16 pb-10 text-zinc-600 dark:text-zinc-400">
-        <!-- Haz de luz viajero en el borde superior del Footer -->
-        <div class="absolute inset-x-0 top-0 h-[2px] bg-zinc-100 dark:bg-zinc-900 overflow-hidden">
-            <div class="hero-step-beam"></div>
-        </div>
-
-        <!-- Luz Spotlight Interactiva que sigue el cursor en el Footer -->
-        <div class="pointer-events-none absolute inset-0 transition-opacity duration-500"
-             :class="spotlightActive ? 'opacity-100' : 'opacity-40'"
-             :style="`background: radial-gradient(560px circle at ${mouseX}% ${mouseY}%, rgba(234, 183, 89, 0.14), rgba(16, 185, 129, 0.05) 45%, transparent 75%);`">
-        </div>
-
+    <!-- FOOTER BOUTIQUE -->
+    <footer class="relative overflow-hidden bg-white dark:bg-zinc-950 border-t border-zinc-200 dark:border-zinc-800 mt-20 pt-16 pb-10 text-zinc-600 dark:text-zinc-400">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 relative z-10">
             <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
                 <!-- Columna 1: Marca & Lema -->
@@ -2710,14 +2463,15 @@
                 <!-- Encabezado del Modal -->
                 <div class="p-5 sm:p-6 border-b border-zinc-100 dark:border-zinc-800 flex justify-between items-center bg-zinc-50/70 dark:bg-zinc-900/70 sticky top-0 z-10 backdrop-blur-md">
                     <div>
-                        <span class="text-[10px] font-mono uppercase tracking-[0.2em] text-amber-800 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2.5 py-0.5 rounded border border-amber-200 dark:border-amber-800/60 font-semibold">
-                            Ficha de Colección
+                        <span class="text-[10px] font-mono uppercase tracking-[0.2em] text-amber-800 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2.5 py-0.5 rounded border border-amber-200 dark:border-amber-800/60 font-semibold"
+                              x-text="detailModal.product?.category || 'Ficha de Colección'">
                         </span>
-                        <h2 class="font-serif text-xl sm:text-2xl font-bold text-zinc-900 dark:text-white mt-1">
-                            Celebra con <span class="italic font-normal text-amber-600 dark:text-amber-400">Estilo</span>
+                        <h2 class="font-serif text-xl sm:text-2xl font-bold text-zinc-900 dark:text-white mt-1"
+                            x-text="detailModal.product?.name || 'Detalle del Artículo'">
                         </h2>
                     </div>
                     <button @click="detailModal.open = false" 
+                            aria-label="Cerrar detalle del producto"
                             class="w-9 h-9 rounded-full bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white flex items-center justify-center transition text-xl font-light">
                         &times;
                     </button>
@@ -2777,9 +2531,10 @@
                                             </button>
                                             <input type="number" 
                                                    x-model.number="detailModal.qty" 
+                                                   @input="clampDetailQty()"
                                                    min="1" 
                                                    :max="detailModal.product?.stock || 1"
-                                                   class="w-14 bg-transparent text-center font-mono font-bold text-sm text-zinc-900 dark:text-white focus:outline-none">
+                                                   class="w-16 bg-transparent text-center font-mono font-bold text-sm text-zinc-900 dark:text-white focus:outline-none">
                                             <button @click="if (detailModal.qty < (detailModal.product?.stock || 1)) detailModal.qty++" 
                                                     class="w-9 h-9 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 active:scale-95 text-zinc-700 dark:text-zinc-300 font-bold flex items-center justify-center transition">
                                                 +
@@ -2824,7 +2579,7 @@
         </div>
     </div>
 
-    <!-- Floating Toast de Confirmación -->
+    <!-- Floating Toast de Confirmación (elevado sobre botón WA en móvil + acción Deshacer) -->
     <div x-show="toast.show" 
          x-transition:enter="transition ease-out duration-300"
          x-transition:enter-start="opacity-0 translate-y-4 scale-95"
@@ -2832,23 +2587,34 @@
          x-transition:leave="transition ease-in duration-200"
          x-transition:leave-start="opacity-100 translate-y-0 scale-100"
          x-transition:leave-end="opacity-0 translate-y-4 scale-95"
-         class="fixed bottom-6 inset-x-0 mx-auto max-w-sm z-50 pointer-events-none px-4"
+         class="fixed bottom-20 sm:bottom-6 inset-x-0 mx-auto max-w-sm z-50 pointer-events-none px-4"
          style="display: none;">
-        <div class="bg-zinc-900 dark:bg-zinc-800 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center justify-between gap-3 border border-zinc-800 dark:border-zinc-700 pointer-events-auto">
+        <div class="bg-zinc-900 dark:bg-zinc-800 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center justify-between gap-2.5 border border-zinc-800 dark:border-zinc-700 pointer-events-auto">
             <div class="flex items-center gap-2.5 min-w-0">
                 <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/30">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
                 </span>
                 <p class="text-xs font-medium truncate text-zinc-100" x-text="toast.message"></p>
             </div>
-            <button @click="cartOpen = true; toast.show = false" class="text-xs text-amber-400 hover:text-amber-300 font-semibold underline shrink-0 transition">
-                Ver cotización
-            </button>
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button"
+                        x-show="lastRemoved !== null"
+                        @click="undoRemove()"
+                        class="text-xs text-emerald-400 hover:text-emerald-300 font-bold underline transition">
+                    Deshacer
+                </button>
+                <button type="button"
+                        @click="cartOpen = true; toast.show = false"
+                        class="text-xs text-amber-400 hover:text-amber-300 font-semibold underline transition">
+                    Ver lista
+                </button>
+            </div>
         </div>
     </div>
 
     <!-- DRAWER LATERAL DEL CARRITO CON TRANSICIÓN SUAVE -->
     <div x-show="cartOpen" 
+         @keydown.escape.window="cartOpen = false"
          class="fixed inset-0 z-50 overflow-hidden" 
          style="display: none;">
         <!-- Fondo Oscurecido -->
@@ -2872,30 +2638,57 @@
              class="fixed inset-y-0 right-0 max-w-md w-full h-[100dvh] bg-white dark:bg-zinc-900 border-l border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-2xl flex flex-col justify-between z-50">
             
             <!-- Header del Drawer -->
-            <div class="p-4 sm:p-5 border-b border-zinc-100 dark:border-zinc-800 flex justify-between items-center bg-zinc-50/70 dark:bg-zinc-900/80 shrink-0">
-                <div>
+            <div class="p-4 sm:p-5 border-b border-zinc-100 dark:border-zinc-800 flex justify-between items-center gap-2 bg-zinc-50/70 dark:bg-zinc-900/80 shrink-0">
+                <div class="min-w-0">
                     <h2 class="font-serif font-bold text-xl sm:text-2xl text-zinc-900 dark:text-white tracking-wide">Tu Cotización</h2>
                     <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Revisa tus artículos antes de consultar disponibilidad</p>
                 </div>
-                <button @click="cartOpen = false" aria-label="Cerrar cotización" class="text-zinc-400 hover:text-zinc-900 dark:hover:text-white w-8 h-8 rounded-full flex items-center justify-center hover:bg-zinc-100 dark:hover:bg-zinc-800 transition text-2xl font-light">
-                    &times;
-                </button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button"
+                            x-show="cart.length > 0"
+                            @click="clearCart()"
+                            class="text-[11px] font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 px-2.5 py-1 rounded-full transition">
+                        Vaciar
+                    </button>
+                    <button type="button" @click="cartOpen = false" aria-label="Cerrar cotización" class="text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white w-8 h-8 rounded-full flex items-center justify-center hover:bg-zinc-100 dark:hover:bg-zinc-800 transition text-2xl font-light">
+                        &times;
+                    </button>
+                </div>
             </div>
 
-            <!-- Cuerpo Scrolleable Unificado (Artículos + Formulario de Reserva cómodos en móvil) -->
+            <!-- Cuerpo Scrolleable Unificado -->
             <div class="flex-1 overflow-y-auto flex flex-col justify-between">
-                <!-- Alerta de Error si aplica -->
-                <template x-if="errorMessage">
-                    <div class="mx-4 sm:mx-5 mt-4 p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 text-xs rounded-xl flex items-start gap-2 shadow-sm">
-                        <svg class="w-4 h-4 shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                        <span x-text="errorMessage"></span>
+                <!-- Confirmación post-envío (respaldo seguro si el navegador bloquea popup de WhatsApp) -->
+                <template x-if="quoteSubmitted && lastWhatsappUrl">
+                    <div class="mx-4 sm:mx-5 mt-4 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs space-y-3 shadow-sm">
+                        <div class="flex items-start gap-2.5">
+                            <svg class="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                            <div>
+                                <strong class="block text-sm font-bold">¡Cotización registrada con éxito!</strong>
+                                <p class="mt-0.5 text-emerald-800 dark:text-emerald-300">Si WhatsApp no se abrió automáticamente en tu celular, pulsa el botón verde abajo.</p>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <a :href="lastWhatsappUrl"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               class="flex-1 inline-flex items-center justify-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 px-3 rounded-xl transition">
+                                <span>Abrir WhatsApp ahora</span>
+                                <span>&rarr;</span>
+                            </a>
+                            <button type="button"
+                                    @click="copyQuoteSummary()"
+                                    class="inline-flex items-center justify-center px-3 py-2.5 rounded-xl bg-white dark:bg-zinc-800 border border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-300 font-semibold hover:bg-emerald-100/60 transition">
+                                Copiar resumen
+                            </button>
+                        </div>
                     </div>
                 </template>
 
                 <!-- Listado de Artículos -->
                 <div class="p-4 sm:p-5 space-y-3.5 divide-y divide-zinc-100 dark:divide-zinc-800">
                     <template x-if="cart.length === 0">
-                        <div class="text-center py-12 sm:py-16 text-zinc-400 dark:text-zinc-500">
+                        <div class="text-center py-12 sm:py-16 text-zinc-500 dark:text-zinc-400">
                             <svg class="w-12 h-12 mx-auto stroke-zinc-300 dark:stroke-zinc-700 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.25" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
                             <p class="font-serif text-xl font-medium text-zinc-700 dark:text-zinc-300">Tu lista está vacía</p>
                             <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1 max-w-xs mx-auto">Explora nuestro catálogo y agrega mobiliario o vajilla para comenzar.</p>
@@ -2908,23 +2701,45 @@
                                 <p class="font-semibold text-zinc-900 dark:text-white text-xs sm:text-sm leading-snug" x-text="item.name"></p>
                                 <p class="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono mt-0.5" x-text="'Cód: ' + item.code + ' • $' + item.price.toLocaleString('es-CL') + ' c/u'"></p>
                                 
-                                <div class="flex items-center gap-2 mt-2.5">
-                                    <button @click="updateQty(item.id, -1)" 
+                                <div class="flex flex-wrap items-center gap-1.5 mt-2.5">
+                                    <button type="button"
+                                            @click="updateQty(item.id, -1)" 
+                                            aria-label="Disminuir cantidad"
                                             class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 active:scale-95 text-zinc-800 dark:text-zinc-200 font-bold flex items-center justify-center transition border border-zinc-200 dark:border-zinc-700 text-xs">
                                         -
                                     </button>
-                                    <span class="text-xs font-mono font-bold px-1 min-w-[1.5rem] text-center text-zinc-900 dark:text-white" x-text="item.qty"></span>
-                                    <button @click="updateQty(item.id, 1)" 
+                                    <input type="number"
+                                           min="1"
+                                           :max="item.stock"
+                                           :value="item.qty"
+                                           @change="setItemQty(item.id, $event.target.value); $event.target.value = getItemQty(item.id)"
+                                           aria-label="Cantidad de unidades"
+                                           class="w-14 h-7 text-center text-xs font-mono font-bold bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30">
+                                    <button type="button"
+                                            @click="updateQty(item.id, 1)" 
+                                            aria-label="Aumentar cantidad"
                                             class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 active:scale-95 text-zinc-800 dark:text-zinc-200 font-bold flex items-center justify-center transition border border-zinc-200 dark:border-zinc-700 text-xs">
                                         +
                                     </button>
-                                    <span class="text-[10px] text-zinc-400 dark:text-zinc-500 font-mono" x-text="'(Máx: ' + item.stock + ')'"></span>
+                                    <button type="button"
+                                            x-show="item.stock >= 10"
+                                            @click="updateQty(item.id, 10)"
+                                            class="px-2 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 text-[10px] font-mono font-bold transition">
+                                        +10
+                                    </button>
+                                    <button type="button"
+                                            x-show="item.stock >= 50"
+                                            @click="updateQty(item.id, 50)"
+                                            class="px-2 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 text-[10px] font-mono font-bold transition">
+                                        +50
+                                    </button>
+                                    <span class="text-[10px] text-zinc-500 dark:text-zinc-400 font-mono" x-text="'(Máx: ' + item.stock + ')'"></span>
                                 </div>
                             </div>
 
                             <div class="text-right flex flex-col justify-between items-end shrink-0">
                                 <p class="font-bold text-zinc-900 dark:text-white text-sm font-mono" x-text="'$' + (item.price * item.qty).toLocaleString('es-CL')"></p>
-                                <button @click="removeItem(item.id)" class="text-[11px] text-rose-600 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-300 hover:underline mt-2.5 transition">
+                                <button type="button" @click="removeItem(item.id)" class="text-[11px] text-rose-600 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-300 hover:underline mt-2.5 transition">
                                     Quitar
                                 </button>
                             </div>
@@ -2943,6 +2758,13 @@
                             <span>Total Estimado:</span>
                             <span class="text-xl sm:text-2xl font-bold font-mono text-zinc-900 dark:text-white" x-text="'$' + getTotal().toLocaleString('es-CL')"></span>
                         </div>
+                        <div x-show="cart.length > 0" class="pt-1 flex justify-end">
+                            <button type="button"
+                                    @click="copyQuoteSummary()"
+                                    class="text-[11px] font-medium text-zinc-600 dark:text-zinc-300 hover:text-amber-700 dark:hover:text-amber-400 underline transition">
+                                Copiar detalle de la lista
+                            </button>
+                        </div>
                     </div>
 
                     <div class="space-y-3 pt-1 text-xs">
@@ -2955,32 +2777,39 @@
                         <label class="block font-semibold text-zinc-700 dark:text-zinc-300 uppercase tracking-wider text-[10px]">Datos para la reserva:</label>
                         <div>
                             <label class="block font-medium text-zinc-700 dark:text-zinc-300 text-[11px] mb-1">Nombre y Apellido *</label>
-                            <input type="text" x-model="form.name" placeholder="Tu Nombre y Apellido *" 
-                                   class="w-full p-2.5 sm:p-3 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-600 transition shadow-sm">
+                            <input type="text" x-model="form.name" @input="quoteErrors.name = ''" placeholder="Tu Nombre y Apellido *" 
+                                   :class="quoteErrors.name ? 'border-rose-500 ring-2 ring-rose-500/20' : 'border-zinc-200 dark:border-zinc-700'"
+                                   class="w-full p-2.5 sm:p-3 bg-white dark:bg-zinc-800 border rounded-xl text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-600 transition shadow-sm">
+                            <p x-show="quoteErrors.name" x-text="quoteErrors.name" class="text-[11px] text-rose-600 dark:text-rose-400 mt-1"></p>
                         </div>
                         <div>
                             <div class="flex items-center justify-between mb-1">
-                                <label class="block font-medium text-zinc-700 dark:text-zinc-300 text-[11px]">Fecha del Evento <span class="text-zinc-400 font-normal">(opcional)</span></label>
-                                <span class="text-[10px] text-zinc-400 dark:text-zinc-500">Mínimo hoy</span>
+                                <label class="block font-medium text-zinc-700 dark:text-zinc-300 text-[11px]">Fecha del Evento <span class="text-zinc-500 dark:text-zinc-400 font-normal">(opcional)</span></label>
+                                <span class="text-[10px] text-zinc-500 dark:text-zinc-400">Mínimo hoy</span>
                             </div>
                             <input type="date" 
                                    x-model="form.date" 
+                                   @change="quoteErrors.date = ''"
                                    min="{{ now()->format('Y-m-d') }}"
                                    max="{{ now()->addYears(2)->format('Y-m-d') }}"
                                    :min="minDate"
                                    :max="maxDate"
-                                   class="w-full p-2.5 sm:p-3 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-600 transition shadow-sm">
+                                   :class="quoteErrors.date ? 'border-rose-500 ring-2 ring-rose-500/20' : 'border-zinc-200 dark:border-zinc-700'"
+                                   class="w-full p-2.5 sm:p-3 bg-white dark:bg-zinc-800 border rounded-xl text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-600 transition shadow-sm">
+                            <p x-show="quoteErrors.date" x-text="quoteErrors.date" class="text-[11px] text-rose-600 dark:text-rose-400 mt-1"></p>
                         </div>
                         <div>
                             <label class="block font-medium text-zinc-700 dark:text-zinc-300 text-[11px] mb-1">Comuna o Lugar del Evento *</label>
-                            <input type="text" x-model="form.location" placeholder="Comuna / Lugar del Evento *" 
-                                   class="w-full p-2.5 sm:p-3 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-600 transition shadow-sm">
+                            <input type="text" x-model="form.location" @input="quoteErrors.location = ''" placeholder="Comuna / Lugar del Evento *" 
+                                   :class="quoteErrors.location ? 'border-rose-500 ring-2 ring-rose-500/20' : 'border-zinc-200 dark:border-zinc-700'"
+                                   class="w-full p-2.5 sm:p-3 bg-white dark:bg-zinc-800 border rounded-xl text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-600 transition shadow-sm">
+                            <p x-show="quoteErrors.location" x-text="quoteErrors.location" class="text-[11px] text-rose-600 dark:text-rose-400 mt-1"></p>
                         </div>
                     </div>
 
-                    <!-- Alerta de Error visible en el pie del carrito -->
+                    <!-- Alerta general del servidor -->
                     <template x-if="errorMessage">
-                        <div class="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 text-xs rounded-xl flex items-start gap-2 shadow-sm animate-pulse">
+                        <div class="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 text-xs rounded-xl flex items-start gap-2 shadow-sm">
                             <svg class="w-4 h-4 shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                             <span x-text="errorMessage"></span>
                         </div>
@@ -2990,7 +2819,8 @@
 
             <!-- Pie Fijo CTA WhatsApp siempre visible en móvil -->
             <div class="p-4 sm:p-5 border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shrink-0">
-                <button @click="submitQuote()" 
+                <button type="button"
+                        @click="submitQuote()" 
                         :disabled="isSubmitting || cart.length === 0"
                         class="w-full bg-emerald-700 hover:bg-emerald-800 disabled:bg-zinc-200 dark:disabled:bg-zinc-800 disabled:text-zinc-400 dark:disabled:text-zinc-600 disabled:cursor-not-allowed text-white font-bold py-3.5 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2.5 transition-all duration-200 shadow-md active:scale-98">
                     <template x-if="!isSubmitting">
@@ -3001,7 +2831,7 @@
                     <span x-text="isSubmitting ? 'Procesando cotización...' : 'Solicitar Disponibilidad por WhatsApp'"></span>
                 </button>
                 <p class="mt-2 text-[10.5px] text-zinc-500 dark:text-zinc-400 text-center leading-snug">
-                    Cotización referencial sujeta a disponibilidad. Al continuar aceptas nuestros
+                    Lavado incluido &bull; Sin pago online hasta confirmar disponibilidad. Al continuar aceptas nuestros
                     <a href="{{ route('legal.terms') }}" class="underline hover:text-amber-700 dark:hover:text-amber-400">Términos</a>
                     y
                     <a href="{{ route('legal.privacy') }}" class="underline hover:text-amber-700 dark:hover:text-amber-400">Privacidad</a>.
@@ -3226,11 +3056,17 @@
                 // Búsqueda en tiempo real (Live Search con AbortController contra Race Conditions)
                 searchQuery: '{{ addslashes(request('buscar', '')) }}',
                 isSearching: false,
+                searchError: '',
                 searchResults: null,
                 searchAbortController: null,
+                quoteErrors: { name: '', location: '', date: '' },
+                quoteSubmitted: false,
+                lastWhatsappUrl: '',
+                lastRemoved: null,
 
                 clearLiveSearch() {
                     this.searchResults = null;
+                    this.searchError = '';
                     this.isSearching = false;
                     if (this.searchAbortController) {
                         this.searchAbortController.abort();
@@ -3241,18 +3077,19 @@
                 getLiveImage(item) {
                     if (item && item.image) return item.image;
                     const catPlaceholders = {
-                        'vajilla': 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=800&q=80',
-                        'manteleria': 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80',
-                        'mobiliario': 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=800&q=80',
-                        'equipamiento-cocina': 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=800&q=80',
-                        'bar-decoracion': 'https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?auto=format&fit=crop&w=800&q=80',
+                        'vajilla': '{{ asset('images/products/default-vajilla.webp') }}',
+                        'manteleria': '{{ asset('images/products/default-manteleria.webp') }}',
+                        'mobiliario': '{{ asset('images/products/default-mobiliario.webp') }}',
+                        'equipamiento-cocina': '{{ asset('images/products/default-equipamiento-cocina.webp') }}',
+                        'bar-decoracion': '{{ asset('images/products/default-bar-decoracion.webp') }}',
                     };
                     const slug = item && item.category_slug ? item.category_slug : '';
-                    return catPlaceholders[slug] || 'https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=800&q=80';
+                    return catPlaceholders[slug] || '{{ asset('images/products/default-mobiliario.webp') }}';
                 },
 
                 async liveSearch() {
                     const query = (this.searchQuery || '').trim().slice(0, 60);
+                    this.searchError = '';
                     if (query.length === 0) {
                         this.clearLiveSearch();
                         return;
@@ -3281,10 +3118,12 @@
                         if (response.ok) {
                             const payload = await response.json();
                             this.searchResults = payload.data || [];
+                        } else {
+                            this.searchError = 'No pudimos consultar el catálogo en este momento.';
                         }
                     } catch (err) {
                         if (err.name !== 'AbortError') {
-                            console.error('Error en búsqueda reactiva:', err);
+                            this.searchError = 'Sin conexión al buscar. Intenta nuevamente.';
                         }
                     } finally {
                         this.isSearching = false;
@@ -3464,12 +3303,83 @@
                         this.removeItem(id);
                         return;
                     }
+                    this.quoteSubmitted = false;
                     this.save();
                 },
 
-                removeItem(id) {
-                    this.cart = this.cart.filter(i => i.id !== id);
+                setItemQty(id, rawValue) {
+                    let item = this.cart.find(i => i.id === id);
+                    if (!item) return;
+                    let parsed = parseInt(rawValue, 10);
+                    if (Number.isNaN(parsed) || parsed < 1) {
+                        parsed = 1;
+                    }
+                    if (parsed > item.stock) {
+                        parsed = item.stock;
+                        this.showToast(`Ajustado al stock máximo de "${item.name}" (${item.stock} un.)`);
+                    }
+                    item.qty = parsed;
+                    this.quoteSubmitted = false;
                     this.save();
+                },
+
+                getItemQty(id) {
+                    const item = this.cart.find(i => i.id === id);
+                    return item ? item.qty : 0;
+                },
+
+                clampDetailQty() {
+                    const maxStock = this.detailModal.product?.stock || 1;
+                    let parsed = parseInt(this.detailModal.qty, 10);
+                    if (Number.isNaN(parsed) || parsed < 1) {
+                        this.detailModal.qty = 1;
+                    } else if (parsed > maxStock) {
+                        this.detailModal.qty = maxStock;
+                    }
+                },
+
+                removeItem(id) {
+                    const index = this.cart.findIndex(i => i.id === id);
+                    if (index === -1) return;
+                    const removed = this.cart[index];
+                    this.lastRemoved = { item: removed, index };
+                    this.cart.splice(index, 1);
+                    this.quoteSubmitted = false;
+                    this.save();
+                    this.showToast(`"${removed.name}" quitado de tu lista`);
+                },
+
+                undoRemove() {
+                    if (!this.lastRemoved) return;
+                    const { item, index } = this.lastRemoved;
+                    this.lastRemoved = null;
+                    if (!this.cart.some(i => i.id === item.id)) {
+                        this.cart.splice(Math.min(index, this.cart.length), 0, item);
+                        this.save();
+                    }
+                    this.toast.show = false;
+                },
+
+                clearCart() {
+                    this.cart = [];
+                    this.lastRemoved = null;
+                    this.quoteSubmitted = false;
+                    this.lastWhatsappUrl = '';
+                    this.errorMessage = '';
+                    this.quoteErrors = { name: '', location: '', date: '' };
+                    this.save();
+                },
+
+                async copyQuoteSummary() {
+                    const lines = [
+                        'Cotización VYS Productora de Eventos',
+                        ...this.cart.map(i => `- ${i.qty}x ${i.name} ($${(i.price * i.qty).toLocaleString('es-CL')})`),
+                        `Total estimado: $${this.getTotal().toLocaleString('es-CL')} CLP`,
+                    ];
+                    try {
+                        await navigator.clipboard.writeText(lines.join('\n'));
+                        this.showToast('Resumen copiado al portapapeles');
+                    } catch (e) {}
                 },
 
                 countItems() {
@@ -3482,6 +3392,9 @@
 
                 async submitQuote() {
                     this.errorMessage = '';
+                    this.quoteErrors = { name: '', location: '', date: '' };
+                    this.quoteSubmitted = false;
+                    this.lastWhatsappUrl = '';
 
                     if (this.cart.length === 0) {
                         this.errorMessage = 'Debes agregar al menos un artículo para cotizar.';
@@ -3489,25 +3402,23 @@
                     }
 
                     if (!this.form.name || !this.form.name.trim()) {
-                        this.errorMessage = 'Por favor ingresa tu Nombre y Apellido.';
-                        return;
+                        this.quoteErrors.name = 'Ingresa tu nombre y apellido.';
                     }
 
                     if (!this.form.location || !this.form.location.trim()) {
-                        this.errorMessage = 'Por favor ingresa la Comuna o Lugar del Evento.';
-                        return;
+                        this.quoteErrors.location = 'Ingresa la comuna o lugar del evento.';
                     }
 
                     if (this.form.date) {
                         if (this.form.date < this.minDate) {
-                            this.errorMessage = 'La fecha del evento no puede ser en el pasado. Debe ser desde hoy en adelante.';
-                            return;
+                            this.quoteErrors.date = 'La fecha no puede ser anterior a hoy.';
+                        } else if (this.form.date > this.maxDate) {
+                            this.quoteErrors.date = 'La fecha no puede superar 2 años.';
                         }
+                    }
 
-                        if (this.form.date > this.maxDate) {
-                            this.errorMessage = 'La fecha del evento no puede superar los 2 años en el futuro.';
-                            return;
-                        }
+                    if (this.quoteErrors.name || this.quoteErrors.location || this.quoteErrors.date) {
+                        return;
                     }
 
                     this.isSubmitting = true;
@@ -3548,7 +3459,9 @@
                         }
 
                         if (data.whatsapp_url) {
-                            window.open(data.whatsapp_url, '_blank');
+                            this.lastWhatsappUrl = data.whatsapp_url;
+                            this.quoteSubmitted = true;
+                            window.open(data.whatsapp_url, '_blank', 'noopener,noreferrer');
                         }
                     } catch (error) {
                         this.errorMessage = 'Error de conexión con el servidor. Revisa tu conexión a internet.';

@@ -11,19 +11,21 @@
         @endphp
         <div class="min-w-0 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/90 dark:border-zinc-800 hover:border-amber-500/50 dark:hover:border-amber-400/50 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group">
             <div>
-                <!-- Contenedor Fotográfico con Brillo Diagonal y Fondo Limpio -->
-                <div @click="openDetail({
-                        id: {{ $prod->id }},
-                        name: '{{ addslashes($prod->name) }}',
-                        code: {{ $prod->code }},
-                        price: {{ $prod->rental_price }},
-                        stock: {{ $prod->stock }},
-                        category: '{{ addslashes($prod->category->name ?? 'Catálogo') }}',
-                        description: '{{ addslashes($prod->description ?? 'Artículo de alta gama para ambientación de bodas y eventos.') }}',
-                        is_sale: {{ $prod->is_sale ? 'true' : 'false' }},
-                        image: '{{ $cardImg }}'
-                     })"
-                     class="card-gloss-shine cursor-pointer relative h-36 sm:h-52 lg:h-56 overflow-hidden {{ $isStudioPackshot ? 'bg-white' : 'bg-zinc-100 dark:bg-zinc-800' }}">
+                <!-- Contenedor Fotográfico con Brillo Diagonal y Botón Semántico Accesible -->
+                <button type="button"
+                        @click="openDetail({
+                            id: {{ $prod->id }},
+                            name: '{{ addslashes($prod->name) }}',
+                            code: {{ $prod->code }},
+                            price: {{ $prod->rental_price }},
+                            stock: {{ $prod->stock }},
+                            category: '{{ addslashes($prod->category->name ?? 'Catálogo') }}',
+                            description: '{{ addslashes($prod->description ?? 'Artículo de alta gama para ambientación de bodas y eventos.') }}',
+                            is_sale: {{ $prod->is_sale ? 'true' : 'false' }},
+                            image: '{{ $cardImg }}'
+                        })"
+                        aria-label="Ver detalle de {{ $prod->name }}"
+                        class="card-gloss-shine block w-full text-left cursor-pointer relative h-36 sm:h-52 lg:h-56 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 {{ $isStudioPackshot ? 'bg-white' : 'bg-zinc-100 dark:bg-zinc-800' }}">
                     <img src="{{ $cardImg }}" 
                          alt="{{ $prod->name }}" 
                          loading="lazy"
@@ -39,7 +41,13 @@
                             Venta
                         </span>
                     @endif
-                </div>
+
+                    <!-- Indicador en vivo de unidades ya agregadas a la cotización -->
+                    <span x-show="getItemQty({{ $prod->id }}) > 0"
+                          x-cloak
+                          class="absolute bottom-2 right-2 sm:bottom-2.5 sm:right-2.5 bg-emerald-700/95 text-white text-[9px] sm:text-[10px] font-mono font-bold px-2 py-0.5 rounded-full shadow-md border border-emerald-400/40"
+                          x-text="'En lista: ' + getItemQty({{ $prod->id }})"></span>
+                </button>
 
                 <!-- Detalles del Producto -->
                 <div class="p-2.5 sm:p-5">
@@ -47,19 +55,23 @@
                         {{ $prod->category->name ?? 'Catálogo' }}
                     </span>
 
-                    <h3 @click="openDetail({
-                            id: {{ $prod->id }},
-                            name: '{{ addslashes($prod->name) }}',
-                            code: {{ $prod->code }},
-                            price: {{ $prod->rental_price }},
-                            stock: {{ $prod->stock }},
-                            category: '{{ addslashes($prod->category->name ?? 'Catálogo') }}',
-                            description: '{{ addslashes($prod->description ?? 'Artículo de alta gama para ambientación de bodas y banquetes.') }}',
-                            is_sale: {{ $prod->is_sale ? 'true' : 'false' }},
-                            image: '{{ $cardImg }}'
-                         })"
-                        class="cursor-pointer font-serif font-bold text-zinc-900 dark:text-white text-sm sm:text-lg mt-1.5 sm:mt-2 leading-snug line-clamp-2 min-h-[2.45rem] sm:min-h-0 sm:line-clamp-1 group-hover:text-amber-800 dark:group-hover:text-amber-400 transition-colors" title="{{ $prod->name }}">
-                        {{ $prod->name }}
+                    <h3 class="mt-1.5 sm:mt-2">
+                        <button type="button"
+                                @click="openDetail({
+                                    id: {{ $prod->id }},
+                                    name: '{{ addslashes($prod->name) }}',
+                                    code: {{ $prod->code }},
+                                    price: {{ $prod->rental_price }},
+                                    stock: {{ $prod->stock }},
+                                    category: '{{ addslashes($prod->category->name ?? 'Catálogo') }}',
+                                    description: '{{ addslashes($prod->description ?? 'Artículo de alta gama para ambientación de bodas y banquetes.') }}',
+                                    is_sale: {{ $prod->is_sale ? 'true' : 'false' }},
+                                    image: '{{ $cardImg }}'
+                                })"
+                                class="text-left w-full cursor-pointer font-serif font-bold text-zinc-900 dark:text-white text-sm sm:text-lg leading-snug line-clamp-2 min-h-[2.45rem] sm:min-h-0 sm:line-clamp-1 group-hover:text-amber-800 dark:group-hover:text-amber-400 focus-visible:outline-none focus-visible:underline transition-colors"
+                                title="{{ $prod->name }}">
+                            {{ $prod->name }}
+                        </button>
                     </h3>
 
                     <div class="mt-2.5 sm:mt-3 pt-2 sm:pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex flex-wrap items-baseline justify-between gap-x-1.5 gap-y-0.5">
